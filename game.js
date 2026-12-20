@@ -120,10 +120,10 @@ function placePlayerOnGround(route,x){
   Object.assign(player,{x:safeX,y:floor.y-player.h,vx:0,vy:0,ground:true});
   jumpRequestedUntil=-1;
 }
-function reset(){frostFrozenUntil=0;frostSlowUntil=0;$('heavenBossHud').classList.remove('elite-health');powerUpUntil=0;$('armyBossHud').hidden=true;death=null;$('dialog').classList.remove('orchard-dialog');$('giantStaffButton').hidden=true;$('cloneButton').hidden=true;$('bindButton').hidden=true;$('deathPanel').hidden=true;$('cloudButton').hidden=true;$('heavenBossHud').hidden=true;$('heavenWarning').hidden=true;$('practiceNext').hidden=true;clearTransformation();slamActive=false;slamImpact=null;health=100;maxHealth=100;lives=3;immuneUntil=0;damageNumbers.length=0;effectRings.length=0;$('stamina').hidden=true;stamina=100;flightTrialDone=false;$('health').hidden=true;$('staffButton').hidden=true;$('flightDown').hidden=true;jumpRequestedUntil=-1;chapter=1;$('chapterLabel').textContent='CHAPTER 01 / 花果山';$('energy').hidden=true;$('spellButton').hidden=true;seatedAt=null;escort=false;afterTalk=null;followers.forEach((monkey,i)=>Object.assign(monkey,{x:followerStarts[i],y:418,vy:0,ground:true,face:1,moving:false,landing:null}));$('quest').hidden=true;particles.length=0;storyIndex=0;score=0;activeQuiz=null;found=false;challenged=false;ending=false;checkpoint=90;cam=0;peaches.forEach(p=>p.taken=false);placePlayerOnGround(platforms,90);$('ending').hidden=true;$('pausePanel').hidden=true;$('chapterPanel').hidden=true;$('dialog').hidden=true;$('hud').hidden=true;$('touch').hidden=true;paused=false;keys.clear();}
+function reset(){$('dialog').classList.remove('seven-dialog');frostFrozenUntil=0;frostSlowUntil=0;$('heavenBossHud').classList.remove('elite-health');powerUpUntil=0;$('armyBossHud').hidden=true;death=null;$('dialog').classList.remove('orchard-dialog');$('giantStaffButton').hidden=true;$('cloneButton').hidden=true;$('bindButton').hidden=true;$('deathPanel').hidden=true;$('cloudButton').hidden=true;$('heavenBossHud').hidden=true;$('heavenWarning').hidden=true;$('practiceNext').hidden=true;clearTransformation();slamActive=false;slamImpact=null;health=100;maxHealth=100;lives=3;immuneUntil=0;damageNumbers.length=0;effectRings.length=0;$('stamina').hidden=true;stamina=100;flightTrialDone=false;$('health').hidden=true;$('staffButton').hidden=true;$('flightDown').hidden=true;jumpRequestedUntil=-1;chapter=1;$('chapterLabel').textContent='CHAPTER 01 / 花果山';$('energy').hidden=true;$('spellButton').hidden=true;seatedAt=null;escort=false;afterTalk=null;followers.forEach((monkey,i)=>Object.assign(monkey,{x:followerStarts[i],y:418,vy:0,ground:true,face:1,moving:false,landing:null}));$('quest').hidden=true;particles.length=0;storyIndex=0;score=0;activeQuiz=null;found=false;challenged=false;ending=false;checkpoint=90;cam=0;peaches.forEach(p=>p.taken=false);placePlayerOnGround(platforms,90);$('ending').hidden=true;$('pausePanel').hidden=true;$('chapterPanel').hidden=true;$('dialog').hidden=true;$('hud').hidden=true;$('touch').hidden=true;paused=false;keys.clear();}
 function start(){reset();restoreVitals();mode='story';$('cover').hidden=true;$('pause').hidden=false;$('status').textContent='序章 · 灵根育孕源流出';showLine();tone(392);}
 function showLine(){const l=lines[storyIndex];$('dialog').hidden=false;$('dialog').innerHTML=`<div class="speaker">第一回 · ${l[0]}</div><div class="line">${l[1]}</div><span class="next">点击屏幕 / 空格 继续 ▾</span>`;}
-function showQuiz(q,final=false,next=null){activeQuiz={...q,final,next};quizDone=false;mode='quiz';$('touch').hidden=true;$('dialog').hidden=false;$('dialog').innerHTML=`<div class="speaker">山海问答 · ${final?'最后一问':'读到这里，考考你'}</div><div class="line">${q.q}</div>${q.a.map((a,i)=>`<button class="option" data-answer="${i}">${'ABC'[i]} &nbsp; ${a}</button>`).join('')}`;$('dialog').querySelectorAll('[data-answer]').forEach(b=>b.onclick=e=>{e.stopPropagation();answer(Number(b.dataset.answer));});}
+function showQuiz(q,final=false,next=null){$('dialog').classList.remove('seven-dialog');activeQuiz={...q,final,next};quizDone=false;mode='quiz';$('touch').hidden=true;$('dialog').hidden=false;$('dialog').innerHTML=`<div class="speaker">山海问答 · ${final?'最后一问':'读到这里，考考你'}</div><div class="line">${q.q}</div>${q.a.map((a,i)=>`<button class="option" data-answer="${i}">${'ABC'[i]} &nbsp; ${a}</button>`).join('')}`;$('dialog').querySelectorAll('[data-answer]').forEach(b=>b.onclick=e=>{e.stopPropagation();answer(Number(b.dataset.answer));});}
 function answer(i){
   if(quizDone||!activeQuiz)return;
   quizDone=true;
@@ -167,7 +167,7 @@ function closeDialog(){
   jumpRequestedUntil=-1;
   mode='play';
   $('dialog').hidden=true;
-  $('dialog').classList.remove('orchard-dialog');
+  $('dialog').classList.remove('orchard-dialog','seven-dialog');
   $('touch').hidden=false;
   keys.clear();
   const next=afterTalk;
@@ -176,6 +176,7 @@ function closeDialog(){
 }
 function talk(title,text,next){
   mode='talk';
+  $('dialog').classList.toggle('seven-dialog',chapter===7);
   afterTalk=next;
   keys.clear();
   $('touch').hidden=true;
@@ -297,7 +298,7 @@ function pause(){
   $('pausePanel').hidden=!paused;
   $('saveResult').textContent='';
   if(paused){
-    $('pauseTitle').textContent=pauseMessages[pauseScene()]??pauseMessages.mountain;
+    $('pauseTitle').textContent=chapter===7?seventhPause():pauseMessages[pauseScene()]??pauseMessages.mountain;
     $('resume').focus?.();
   }
   else $('stage').focus?.({preventScroll:true});
@@ -403,7 +404,8 @@ function erlangChaseActive(){
   return mode==='capture'&&erlangCapture?.caughtAt===null;
 }
 function jump(){
-  if(chapter===7&&['out','back'].includes(seventhPhase)){flipSeventh();return;}
+  if(chapter===7&&(['doorCross','furnaceLeap'].includes(seventhPhase)||(seventhPhase==='furnaceWalk'&&!seventhOpened)))return;
+  if(chapter===7&&seventhFlights.includes(seventhPhase)){flipSeventh();return;}
   if((mode!=='play'&&!erlangChaseActive())||paused||playerFrozen()||slamActive||transformedForm?.flight)return;
   if(transformedForm?.id==='squirrel'&&nearClimbTree())return;
   if(!player.ground&&airJumpReady&&progress.skills?.doubleJump){
@@ -474,6 +476,7 @@ ctx.restore();
 drawWindGrass(x-16*s,y,34*s);
 }
 function outdoorWind(){
+  if(chapter===7)return ['out','back','battle','pillars','fall','epilogue'].includes(seventhPhase);
   if(chapter===1)return player.x<2525;
   if(chapter===2)return region==='shore'||(region==='cave'&&player.x>620);
   if(chapter===3)return thirdScene==='mountain'&&player.x>620;
@@ -908,7 +911,7 @@ function updateAmbience(){
   if(!quiet&&chapter===4&&mode==='play'&&((fourthScene==='escape'&&heavenBossEngaged&&heavenGuards.at(-1)?.hp>0)||(fourthScene==='giant'&&giantBoss?.hp>0)||(fourthScene==='nezha'&&nezhaBoss?.hp>0))){
     updateFourthBossMusic();
   }
-  const inHeaven=(chapter>=5&&!['invasion','duel'].includes(fifthScene))||(chapter===4&&(['clouds','stable','escape'].includes(fourthScene)||showFourthAudience()));
+  const inHeaven=chapter===7||(chapter>=5&&!['invasion','duel'].includes(fifthScene))||(chapter===4&&(['clouds','stable','escape'].includes(fourthScene)||showFourthAudience()));
   const inThird=chapter===3&&!['cover','end'].includes(mode);
   const sea=inThird&&thirdScene==='palace';
   const lava=inThird&&thirdScene==='underworld';
@@ -1344,6 +1347,7 @@ let frostFrozenUntil=0, frostSlowUntil=0;
 let powerUpUntil=0;
 function powerUpActive(){return powerUpUntil>0&&t<powerUpUntil;}
 function togglePowerUp(){
+  if(chapter===7&&seventhPhase!=='battle')return;
   if(mode!=='play'||paused||!progress.skills?.powerUp)return;
   if(powerUpActive()){powerUpUntil=0;toast('已解除巨化');return;}
   if(transformedForm||slamActive||playerFrozen())return;
@@ -2135,6 +2139,17 @@ function hurtPlayer(amount,combat=false){
   refreshHealth();
 }
 function respawnPlayer(route){
+  if(chapter===7){
+    clearSeventhCombat();
+    placePlayerOnGround(seventhCourt,seventhCourtCheckpoint);
+    cam=seventhRingAt===null?Math.max(0,Math.min(1110,player.x-345)):1110;
+    const boss=seventhEnemies.at(-1);
+    boss.next=t+1.25;boss.y=430;boss.strikeAt=0;
+    for(const enemy of seventhEnemies){enemy.castAt=0;enemy.frost=null;enemy.strikeAt=0;}
+    if(seventhRingAt!==null)startSeventhRing();
+    immuneUntil=t+1;
+    return;
+  }
   if(transformedForm){
     clearTransformation();
     $('counts').textContent=chapter>=3&&hasStaff?'如意金箍棒':'';
@@ -2568,6 +2583,7 @@ function hitEnemy(demon,damage,critical=false,attacker=player,damageAlreadyBoost
     if(attacker!==player)applied=Math.min(applied,Math.max(0,roundHealth(demon.hp-100)));
     else if(roundHealth(demon.hp-applied)<=100)demon.playerReachedThreshold=true;
   }
+  if(chapter===7&&demon.id==='seven-lingguan')applied=Math.min(applied,demon.hp-LINGGUAN_STALEMATE_HP);
   if(applied<=0)return;
   demon.hp=Math.max(0,roundHealth(demon.hp-applied));
   showDamage(demon.x,demon.y-48,applied,false,critical);
@@ -4243,6 +4259,7 @@ function playBossScore(style){
     heaven:{tempo:144,meter:16,voice:'brass',chords:[[45,52,57],[48,55,60],[43,50,55],[44,51,56]]},
     stars:{tempo:104,meter:16,voice:'brass',chords:[[43,46,50],[39,43,46],[41,44,48],[38,42,45]]},
     kings:{tempo:96,meter:16,voice:'brass',chords:[[38,45,50],[34,41,46],[36,43,48],[33,40,45]]},
+    lingguan:{tempo:126,meter:16,voice:'pluck',chords:[[38,45,50],[41,48,53],[43,50,55],[36,43,48]]},
     erlang:{tempo:136,meter:16,voice:'strings',chords:[[50,57,62],[46,53,58],[48,55,60],[49,56,61]]}
   };
   const profile=profiles[style];
@@ -4259,6 +4276,7 @@ function playBossScore(style){
       giant:[[50,0,50,53,0,55,0,50,58,0,57,55,53,0,0,0],[50,53,55,0,57,0,60,58,57,55,53,50,49,0,0,0]],
       nezha:[[81,84,88,0,86,84,81,79,81,0,84,88,89,88,84,0],[84,0,86,88,91,0,89,86,88,84,81,79,81,0,0,0]],
       heaven:[[69,0,76,74,72,0,71,69,76,0,79,77,76,74,72,0],[72,76,79,0,81,79,76,74,72,0,71,68,69,0,0,0]],
+      lingguan:[[62,0,69,0,72,74,0,69,67,0,65,0,62,0,57,60],[74,72,69,0,77,74,72,69,67,65,0,60,62,0,0,0]],
       erlang:[[74,81,0,79,77,76,0,73,74,0,86,84,81,79,77,0],[81,0,79,77,76,73,0,69,74,77,81,84,86,0,0,0]],
       stars:[[62,0,65,0,69,0,73,70,69,0,67,65,66,0,0,0],[62,0,67,70,0,74,73,0,70,69,67,0,66,0,62,0]],
       kings:[[62,0,69,0,65,67,0,70,69,0,65,0,64,62,61,0],[65,69,0,72,74,0,72,69,70,0,67,65,64,61,62,0]]
@@ -6114,6 +6132,7 @@ function drawSurfaceFloor(floor,c,material){
   }
 }
 function groundParticleMaterial(){
+  if(chapter===7)return seventhPhase==='battle'?'cloud':'jade';
   if(chapter===2)return region==='hall'?'timber':'stone';
   if(chapter===3)return thirdScene==='palace'?'jade':thirdScene==='underworld'?'ember':'stone';
   if(chapter>=5)return ['duel','invasion'].includes(fifthScene)?'field':['gate','alchemyRoad'].includes(fifthScene)?'cloud':'jade';
@@ -6298,7 +6317,7 @@ function useDemonKingSkill(unit,target,enemies){
   chirp([105,355,670,162,485,265][type],[46,810,1120,62,335,530][type],.29,0,.13,'triangle');
 }
 function allyCanHit(target){
-  if(target.id==='seven-lingguan')return chapter===7&&seventhPhase==='battle'&&seventhRingAt===null&&seventhEnemies.slice(0,-1).every(enemy=>enemy.hp<=0);
+  if(target.id==='seven-lingguan')return chapter===7&&seventhPhase==='battle'&&seventhRingAt===null&&target.engaged&&seventhEnemies.slice(0,-1).every(enemy=>enemy.hp<=0);
   return invasionEnemies.includes(target)?fifthScene==='invasion'&&mode==='play':!isCombatBoss(target)||!$('heavenBossHud').hidden;
 }
 function clonesAllowed(){return !(chapter===4&&['escape','giant'].includes(fourthScene));}
@@ -6326,7 +6345,7 @@ function castCombatClones(){
 function updateCombatClones(dt){
   if(!combatClones.length)return;
   const route=cloneRoute();
-  const enemies=staffTargets().filter(enemy=>enemy.hp>0);
+  const enemies=staffTargets().filter(enemy=>enemy.hp>0&&(chapter!==7||allyCanHit(enemy)));
   for(let i=combatClones.length-1;i>=0;i--){
     const clone=combatClones[i];
     if(clone.hp<=0||clone.y>590){combatClones.splice(i,1);continue;}
@@ -8143,7 +8162,7 @@ function finishChapterFive(){markChapterComplete(6);
   mode='end';
   for(const id of ['pause','touch','hud','quest','health','energy','stamina','dialog'])$(id).hidden=true;
   $('ending').hidden=false;
-  $('ending').innerHTML='<div class="ending-summary"><span class="eyebrow">CHAPTER COMPLETE</span><h2>身 入 八 卦 炉</h2><div class="cn-title">第六关完成 · 二郎显圣</div><p>孙悟空被押入八卦炉。炉火已起，故事未完。</p></div><div class="ending-actions"><button class="primary next-chapter" id="nextSeventh">第七关 · 五指山 →</button><button class="subtle" id="replayFifth">再游第六关 ↻</button></div>';
+  $('ending').innerHTML='<div class="ending-summary"><span class="eyebrow">CHAPTER COMPLETE</span><h2>身 入 八 卦 炉</h2><div class="cn-title">第六关完成 · 二郎显圣</div><p>孙悟空被押入八卦炉。炉火已起，故事未完。</p></div><div class="ending-actions"><button class="primary next-chapter" id="nextSeventh">第七关 · 五行山 →</button><button class="subtle" id="replayFifth">再游第六关 ↻</button></div>';
   $('nextSeventh').onclick=()=>startChapterFresh(7);
   $('replayFifth').onclick=()=>startChapterFresh(6,{maxHealth,health:maxHealth,armorBonus:goldArmorBonus(),mansionBonus:mansionHealthBonus()});
   $('status').textContent='第六关完成 · 身入八卦炉';
@@ -8475,7 +8494,7 @@ function drawOrchardTree(x,y,hasFruit,index){
     if(Math.abs(player.x+12-(x+cam))<65)drawBodhiLabel('[ E ] 吃蟠桃',x,y-202);
   }
 }
-function drawFurnace(interior=false,open=false){
+function drawFurnace(interior=false,open=false,detail=false){
   const x=548,y=413;
   glow(x,y-96,177,'#ff874b84');
   contactShadow(x,y+17,188);
@@ -8490,7 +8509,7 @@ function drawFurnace(interior=false,open=false){
   ctx.restore();
   rect(x-58,y-99,116,6,'#ebaa69');
   ctx.save();
-  if(open){ctx.translate(x+46,y-129);ctx.rotate(.64);ctx.translate(-x-46,-y+129);}
+  if(open){ctx.translate(x+46,y-129);ctx.rotate(detail?1.67*heavenEase((t-seventhOpenAt)/.55):.64);ctx.translate(-x-46,-y+129);}
   rect(x-56,y-135,112,10,'#d49b69');rect(x-34,y-148,68,13,'#84544e');
   ctx.restore();
   for(const dx of [-63,57]){rect(x+dx,y-85,7,47,'#e3a367');rect(x+dx-2,y-53,11,4,'#fed08a');}
@@ -8505,7 +8524,7 @@ function drawFurnace(interior=false,open=false){
     const fx=x+(i*23)%74-36+Math.sin(t*3+i)*9;
     rect(fx,y-128-h,2+i%3,3,h>90?'#f4c29a6d':'#ffba6a');
   }
-  drawBodhiLabel('八卦炉',x,y-175);
+  if(!detail)drawBodhiLabel('八卦炉',x,y-175);
 }
 
 const erlangHorseColors={coat:'#a9c2ce',shade:'#647d9b',light:'#e4eef0',mane:'#3d536c'};
@@ -8738,12 +8757,13 @@ function unlockBinding(){
   persistProgress();
 }
 function castBinding(){
+  if(chapter===7&&(seventhPhase!=='battle'||seventhRingAt!==null))return;
   if(powerUpActive())return;
   if(!progress.skills?.binding||mode!=='play'||paused||playerFrozen()||transformedForm||slamActive)return;
   const x=player.x+12,y=player.y+player.h;
   let nearest=null,boss=null,distance=240;
   for(const enemy of staffTargets()){
-    if(enemy.hp<=0||enemyBound(enemy))continue;
+    if(enemy.hp<=0||enemyBound(enemy)||(chapter===7&&!allyCanHit(enemy)))continue;
     const gap=Math.hypot(enemy.x-x,enemy.y-y);
     if(gap>=240)continue;
     if(isCombatBoss(enemy))boss=enemy;
@@ -9072,12 +9092,14 @@ function drawFifthDoor(x,y,label,open){
   drawBodhiLabel(label,x,y-103);
 }
 
-// Chapter seven uses a scripted cloud flight for the wager.
+// 第七回 · 八卦炉中逃大圣，五行山下定心猿
+// Saves point to playable moments. A cut to a different location is keyed by
+// the shot on each line, never by where that line happens to be in the script.
 let seventhPhase='intro', seventhX=0, seventhY=300, seventhAt=0;
 let seventhFlipAt=-Infinity, seventhFlipOrigin=0, seventhOpened=false;
 let seventhEnemies=[], seventhStrike=null, seventhBurn=null, seventhExit=null;
-let seventhSoundAt=0,seventhBrickHit=false,seventhCourtCheckpoint=105;
-let seventhShotKey=null,seventhShotAt=0;
+let seventhSoundAt=0,seventhCourtCheckpoint=105,seventhBeat=0;
+let seventhShot='',seventhShotAt=0,seventhImpact=false,seventhOpenAt=-Infinity;
 let seventhRingAt=null,seventhRingWave=0,seventhHintAt=0;
 const LINGGUAN_STALEMATE_HP=40, SEVENTH_RING_DURATION=12;
 const seventhCourt=[
@@ -9090,6 +9112,54 @@ const seventhPosts=[
 ];
 const seventhFurnaceFloor=[{x:0,y:430,w:960}];
 const PALM_DISTANCE=3400;
+const seventhFlights=['out','back'];
+const seventhRooms=['furnaceWalk','furnaceLeap','kick','bricks','furnaceExit','doorCross'];
+function seventhArea(){
+  if(seventhPhase==='embers')return '火焰山';
+  if(seventhPhase==='battle')return seventhRingAt!==null?'三十六雷将合围':player.x<1348?'天宫 · 云廊':'通明殿 · 灵霄殿外';
+  if(seventhRooms.includes(seventhPhase)||seventhPhase==='execution')return '兜率宫 · 八卦炉';
+  if(['out','back','pillars','reveal'].includes(seventhPhase))return '如来掌中';
+  if(seventhPhase==='intro')return ['temple','journey'].includes(seventhShot)?'灵山 · 雷音寺':'灵霄殿';
+  if(seventhPhase==='feast')return '安天大会';
+  return '五行山';
+}
+function seventhPause(){
+  if(seventhPhase==='battle')return seventhRingAt!==null?'雷将合围，记得及时挥棒挡雷。':'通明殿前，且歇一歇再战。';
+  if(seventhPhase==='furnaceWalk')return '炉中烟浓，巽位有风。';
+  if(seventhFlights.includes(seventhPhase))return '筋斗云停在此处，待你再翻一程。';
+  return seventhArea()+'，且歇片刻。';
+}
+function seventhQuest(title){
+  $('area').textContent=seventhArea();
+  $('counts').textContent='';
+  $('hud').hidden=false;
+  $('hint').textContent=title;
+  // Keep the route, flight arrow and boss visible as soon as control returns.
+  if(document.body?.classList.contains('mobile-game'))title=title.replace('按 ↑ 或跳跃翻筋斗','点「翻筋斗」').replace('按 E ','');
+  $('quest').hidden=false;
+  $('quest').classList.remove('arrival');
+  $('questTitle').textContent=$('status').textContent=title;
+}
+function seventhDialogue(beats,done){
+  $('quest').hidden=true;
+  $('hud').hidden=true;
+  chapterTwoDialogue(beats.map(([,line,...rest])=>typeof line==='string'?[line,...rest]:line),()=>{
+    seventhShot='';
+    done();
+  },index=>{
+    const shot=beats[index][0];
+    if(shot==='open'&&!seventhOpened){
+      seventhOpened=true;seventhOpenAt=t;
+      noiseHit(.5,.14,1320,240);chirp(528,321,.35,.05,.1,'triangle');
+    }
+    if(shot==='execution'){noiseHit(.32,.18,3500,120);chirp(162,41,.38,.03,.14);}
+    if(shot==='write')noiseHit(1.1,.11,3600,640);
+    if(shot==='print'&&seventhShot!=='print')orchestraNote(81,1.1,'pluck',.1);
+    if(shot!==seventhShot){seventhShotAt=t;seventhShot=shot;}
+    $('status').textContent=typeof beats[index][1]==='string'?beats[index][1]:'第七回 · 山海问答';
+    $('hint').textContent='点击画面或按空格继续';
+  });
+}
 function saveChapterSeven(){
   const phase=['doorCross','bricks'].includes(seventhPhase)?'furnaceExit':
     seventhPhase==='furnaceLeap'?'furnaceWalk':
@@ -9099,7 +9169,7 @@ function saveChapterSeven(){
   if(phase==='battle'){
     Object.assign(state,vitalSave(),{energy,courtCheckpoint:seventhCourtCheckpoint,
       defeatedGuards:seventhEnemies.slice(0,-1).filter(enemy=>enemy.hp<=0).map(enemy=>enemy.id),
-      lingguanHp:seventhEnemies.at(-1)?.hp});
+      engaged:seventhEnemies.at(-1)?.engaged,lingguanHp:seventhEnemies.at(-1)?.hp,ring:seventhRingAt!==null});
   }
   if(phase==='furnaceWalk'||phase==='kick'){
     state.furnaceX=player.x;
@@ -9107,26 +9177,32 @@ function saveChapterSeven(){
   }
   return writeGameSave(state);
 }
+function clearSeventhCombat(){
+  clearGuardControl(); clearTransformation();
+  seventhBurn=seventhStrike=null;
+  combatClones.length=staffWaves.length=damageNumbers.length=particles.length=effectRings.length=0;
+  groundWaves=[]; heavenFireballs=[]; heavenBolts=[];
+  swingAt=airFlipAt=-Infinity; combo=0; slamActive=slamGiant=staffFinisher=false; slamImpact=null;
+  powerUpUntil=frostFrozenUntil=frostSlowUntil=nezhaDazeUntil=0;
+  screenImpact=null; jumpRequestedUntil=-1;keys.clear();
+  $('toast').textContent='';toastUntil=0;
+}
 function startChapterSeven(saved){
   reset();
   chapter=7;
   hasStaff=false;
-  seventhExit=null;
-  seventhSoundAt=t;
-  seventhShotKey=null;
-  seventhRingAt=null;
-  seventhOpened=false;
-  seventhCourtCheckpoint=105;
-  combatClones.length=0;
-  staffWaves.length=0;
-  groundWaves=[];
-  heavenFireballs=[]; heavenBolts=[];
-  seventhBurn=null;
-  seventhStrike=null;
-  clearGuardControl();
+  clearSeventhCombat();
+  seventhExit=seventhRingAt=null;
+  seventhSoundAt=t;seventhBeat=0;
+  seventhShot='';seventhShotAt=t;
+  seventhOpenAt=seventhFlipAt=-Infinity;
+  seventhOpened=seventhImpact=false;
+  seventhCourtCheckpoint=105;seventhX=0;seventhY=300;
+  seventhEnemies=[];
+  player.face=1;
   $('cover').hidden=true;
   $('pause').hidden=false;
-  $('chapterLabel').textContent='CHAPTER 07 / 五指山';
+  $('chapterLabel').textContent='CHAPTER 07 / 五行山下定心猿';
   if(saved?.complete){finishChapterSeven();return;}
   if(saved?.phase==='battle'){startSeventhBattle(saved);return;}
   if(saved?.phase==='furnaceExit'){returnToSeventhFurnace();return;}
@@ -9134,69 +9210,77 @@ function startChapterSeven(saved){
     openSeventhFurnace(saved.phase,saved.furnaceX,saved.opened);
     return;
   }
-  if(['out','back'].includes(saved?.phase)){
+  if(seventhFlights.includes(saved?.phase)){
     startPalmFlight(saved.phase,saved.x,saved.y);
     return;
   }
-  if(saved?.phase==='intro'){startSeventhBanquet();return;}
-  if(['fall','feast','seal'].includes(saved?.phase)){
-    seventhPhase=saved.phase;
-    seventhAt=t;
-    if(saved.phase==='feast')startSeventhSeal();
-    else mode=saved.phase==='fall'?'seven-fall':'seven-seal';
-    return;
-  }
+  if(saved?.phase==='intro'){startSeventhWager();return;}
+  if(saved?.phase==='feast'){startSeventhFeast();return;}
+  if(saved?.phase==='epilogue'){startSeventhEpilogue();return;}
+  if(['fall','seal'].includes(saved?.phase)){seventhCinema(saved.phase);return;}
   seventhPhase='execution';
-  chapterTwoDialogue([
-    ['斩妖台 · 大力鬼王','刀劈斧斫伤不了他，火烧雷打也未损分毫。臣等只得回奏。'],
-    ['太上老君','这猴吞了蟠桃、御酒和我的金丹，炼成金刚之身。请陛下准我把他带回兜率宫，用八卦炉炼。'],
-    ['玉帝','准奏。交给老君处置，赏二郎真君，令他回灌江口。']
+  placePlayerOnGround(seventhFurnaceFloor,475);
+  seventhDialogue([
+    ['furnace','第七回 · 八卦炉中逃大圣　五行山下定心猿','炉门一合，四面火起。悟空听着风箱声，想起方才在斩妖台上的事。'],
+    ['execution','斩妖台 · 片刻之前','刀斧砍钝了刃，火部、雷部又轮番上阵，降妖柱上的悟空依旧毫发无伤。'],
+    ['report','大力鬼王','陛下，刀斧、烈火、天雷，全都奈何不了这猴儿！'],
+    ['report','太上老君','他吃了蟠桃、御酒，又吞了我的金丹，早炼成金刚之躯。请把他交给我，试试八卦炉里的文武火。'],
+    ['report','玉帝','就依老君所奏。六丁六甲，解下悟空，送去兜率宫。'],
+    ['furnace','兜率宫 · 此刻','看炉道人守着炉口，童子扇得火旺。悟空忽听右边有风，火舌一到那里便分开了。']
   ],()=>openSeventhFurnace());
 }
 function openSeventhFurnace(phase='furnaceWalk',x=475,opened=false){
   seventhPhase=phase;
   seventhOpened=opened||phase==='kick';
   mode='play';
-  placePlayerOnGround(seventhFurnaceFloor,Math.max(458,Math.min(phase==='kick'?760:590,x)));
+  const kick=phase==='kick';
+  placePlayerOnGround(seventhFurnaceFloor,kick?Math.max(629,Math.min(745,x)):Math.max(467,Math.min(595,x)));
+  player.face=kick?-1:1;
   $('touch').hidden=false;
-  chapterTwoQuest(phase==='kick'?'靠近八卦炉，按 E 踹翻':opened?'跳出八卦炉':'在炉里走动，靠近炉门按 E 倾听');
+  seventhQuest(kick?'靠近铜炉，按 E 踹翻':opened?'炉盖已开，跳出炉口':'往右走到巽位，按 E 避火');
   saveChapterSeven();
 }
 function interactSeventh(preview){
-  if(seventhPhase==='furnaceExit'&&player.x>=793&&player.x<=875){
+  if(seventhPhase==='furnaceExit'&&player.ground&&player.x>=793&&player.x<=875){
     if(preview)return '走出兜率宫';
     seventhPhase='doorCross'; seventhExit={x:player.x,elapsed:0};
-    player.face=1; keys.clear(); $('touch').hidden=true;
+    player.face=1; keys.clear(); $('touch').hidden=true;$('quest').hidden=true;
     noiseHit(.32,.12,910,210);
   }else if(seventhPhase==='furnaceWalk'&&!seventhOpened&&player.x>=525){
-    if(preview)return '听炉外谈话';
-    chapterTwoDialogue([
-      ['孙悟空 · 巽位','这里有风，火烧不到，烟却熏得我眼睛直流泪。'],
-      ['太上老君','七七四十九日已过，火候差不多了。童儿，打开炉门。'],
-      ['看炉童子','是。炉里听不见动静，待我揭盖看看。'],
-      ['孙悟空','炉门一开，俺老孙就跳出去！']
+    if(preview)return '躲入巽位';
+    seventhDialogue([
+      ['wind','孙悟空','巽是风。躲在风口，火倒是烧不着了，只是这烟……熏得俺睁不开眼！'],
+      ['eyes','兜率宫 · 七七四十九日','火没炼化大圣。烟在巽宫里打转，熏红了他的眼睛，留下了一双火眼金睛。'],
+      ['eyes',{q:'悟空为何能在八卦炉里避开烈火？',a:['躲进有风无火的巽位','童子停了风箱','金箍棒挡住了火'],right:0,why:'巽为风。风口没有火，烟却仍会熏眼。'}],
+      ['open','太上老君','四十九日，火候足了。童儿，开炉取丹。'],
+      ['open','孙悟空','头顶透进光来了！趁现在，走！']
     ],()=>{
       seventhOpened=true;
       mode='play'; $('touch').hidden=false;
-      chapterTwoQuest('跳出八卦炉');
+      seventhQuest('炉盖已开，跳出炉口');
       saveChapterSeven();
     });
   }else if(seventhPhase==='kick'&&player.ground&&Math.abs(player.x-548)<140){
     if(preview)return '踹翻八卦炉';
-    seventhPhase='bricks'; seventhAt=t; mode='seven-bricks'; seventhBrickHit=false;
     player.face=-1;
-    saveChapterSeven();
-    $('touch').hidden=true; $('quest').hidden=true;
-    noiseHit(.38,.26,1900,135);
-    chirp(198,65,.39,.04,.16,'triangle');
+    seventhCinema('bricks');
+    noiseHit(.24,.18,1900,135);
   }
 }
+function seventhCinema(phase){
+  seventhPhase=phase; seventhAt=t; seventhImpact=false;
+  mode='seven-'+phase;
+  $('touch').hidden=$('quest').hidden=$('hud').hidden=true; keys.clear();
+  $('status').textContent={bricks:'蹬倒丹炉 · 掣棒脱身',fall:'西天门外 · 五指化山',seal:'五行山顶 · 六字金帖'}[phase];
+  $('hint').textContent='第七回 · '+$('status').textContent;
+  saveChapterSeven();
+}
 function returnToSeventhFurnace(){
-  seventhPhase='furnaceExit';
-  mode='play';
+  seventhPhase='furnaceExit';seventhOpened=true;
+  mode='play';player.face=1;
   placePlayerOnGround(seventhFurnaceFloor,649);
   $('touch').hidden=false;
-  chapterTwoQuest('走到兜率宫门前，按 E 出门');
+  seventhQuest('向右走到门前，按 E 出宫');
   saveChapterSeven();
 }
 function startSeventhBattle(saved){
@@ -9204,14 +9288,9 @@ function startSeventhBattle(saved){
   mode='play';
   hasStaff=true; learned=true; combo=0; swingAt=-Infinity;
   restoreVitals(saved,150);
-  if(!saved)energy=10;
-  else energy=saved.energy??10;
-  clearGuardControl(); clearTransformation();
-  heavenFireballs=[]; heavenBolts=[];
-  seventhBurn=null; seventhStrike=null;
-  combatClones.length=0; staffWaves.length=0; groundWaves=[];
-  slamActive=false; slamImpact=null; airFlipAt=-Infinity; jumpRequestedUntil=-1; immuneUntil=t+.65;
-  powerUpUntil=0; frostFrozenUntil=0; frostSlowUntil=0;
+  energy=saved?.energy??10;
+  clearSeventhCombat(); immuneUntil=t+.85;
+  seventhSoundAt=t;seventhBeat=0;
   seventhCourtCheckpoint=seventhCourt.some(floor=>saved?.courtCheckpoint>=floor.x+8&&saved.courtCheckpoint<=floor.x+floor.w-26)?saved.courtCheckpoint:105;
   seventhRingAt=null; seventhRingWave=0; seventhHintAt=t;
   seventhEnemies=seventhPosts.map(([x,kind],i)=>{
@@ -9222,67 +9301,84 @@ function startSeventhBattle(saved){
       damage:14,readyAt:t+.55,spellReadyAt:t+.65+i*.15,...heavenSword};
   });
   seventhEnemies.push({x:1770,y:430,hp:Math.max(LINGGUAN_STALEMATE_HP,Math.min(250,saved?.lingguanHp??250)),maxHp:250,kind:'lingguan',dir:-1,id:'seven-lingguan',next:t+1.2,skills:[],
-    walkAmount:0,walkPhase:0});
-  placePlayerOnGround(seventhCourt,seventhCourtCheckpoint);
+    engaged:saved?.engaged||saved?.lingguanHp<250,walkAmount:0,walkPhase:0});
+  checkpoint=seventhCourtCheckpoint;
+  placePlayerOnGround(seventhCourt,checkpoint);
+  cam=Math.max(0,Math.min(1110,checkpoint-345));
+  player.face=1;
   $('touch').hidden=false; $('staffButton').hidden=false; $('hud').hidden=false;
   $('stamina').hidden=false; $('energy').hidden=false; $('spellButton').hidden=false; $('cloudButton').hidden=false;
   $('cloneButton').hidden=!hasGiantStaffSkill();
   $('giantStaffButton').hidden=!hasGiantStaffSkill();
   $('bindButton').hidden=!progress.skills?.binding;
-  renderEnergy(); showHealth();
-  chapterTwoQuest('以金箍棒击退天兵，前往凌霄殿');
+  renderEnergy(); renderStamina(); showHealth();
+  if(saved?.ring){startSeventhRing();return;}
+  seventhQuest(seventhEnemies.at(-1).engaged?'接战王灵官':'跳过云廊，击退守关天兵');
+  saveChapterSeven();
+}
+function startSeventhRing(){
+  clearSeventhCombat();
+  const boss=seventhEnemies.at(-1);
+  boss.hp=LINGGUAN_STALEMATE_HP;boss.x=1960;boss.y=430;boss.dir=-1;boss.boundUntil=0;
+  seventhRingAt=t;seventhRingWave=0;
+  mode='play';$('touch').hidden=false;
+  checkpoint=seventhCourtCheckpoint=1630;
+  placePlayerOnGround(seventhCourt,checkpoint);cam=1110;
+  seventhQuest('三头六臂 · 跳跃避雷，或挥棒格挡');
   saveChapterSeven();
 }
 function updateSeventhBattle(dt){
+  if(health<=0){loseLife(seventhCourt);return;}
+  const inRing=seventhRingAt!==null;
   const boss=seventhEnemies.at(-1);
   const guards=seventhEnemies.slice(0,-1);
   const gateOpen=guards.every(enemy=>enemy.hp<=0);
-  if(playerFrozen()||!updateTransformation(dt,seventhCourt))moveStaffPlayer(seventhCourt,dt,gateOpen?2046:1530);
-  player.x=Math.min(player.x,gateOpen?2046:1530);
-  cam=Math.max(0,Math.min(1110,player.x-345));
-  if(player.y>590){
-    hurtPlayer(20);
-    if(health>0){
-      placePlayerOnGround(seventhCourt,seventhCourtCheckpoint);
-      clearTransformation(); slamActive=false; immuneUntil=t+.8;
-      return;
-    }
-  }
+  const right=gateOpen?2046:1530;
+  if(playerFrozen()){
+    player.vx=0; jumpRequestedUntil=-1;
+    moveOnPlatforms(seventhCourt,dt,right);
+  }else if(!updateTransformation(dt,seventhCourt))moveStaffPlayer(seventhCourt,dt,right,inRing?1360:0);
+  player.x=Math.max(inRing?1360:0,Math.min(player.x,right));
+  cam=inRing?1110:Math.max(0,Math.min(1110,player.x-345));
+  $('area').textContent=seventhArea();
+  if(player.y>590){fallAndRespawn(seventhCourt);return;}
   const landing=player.ground&&seventhCourt.find(floor=>player.x>=floor.x&&player.x+player.w<=floor.x+floor.w&&player.y+player.h===floor.y);
   if(landing&&landing.x+24>seventhCourtCheckpoint){
-    seventhCourtCheckpoint=landing.x+24;
+    checkpoint=seventhCourtCheckpoint=landing.x+24;
     saveChapterSeven();
   }
   updateFifthGuards(dt,seventhCourt,guards);
   updateHeavenFireballs(dt,guards);
-  if(health<=0){
-    if(lives<=1){startSeventhBattle();return;}
-    const remaining=lives-1;
-    const defeatedGuards=guards.filter(enemy=>enemy.hp<=0).map(enemy=>enemy.id);
-    startSeventhBattle({...vitalSave(),energy,courtCheckpoint:seventhCourtCheckpoint,defeatedGuards,lingguanHp:boss.hp});
-    lives=remaining; health=maxHealth; refreshHealth(); immuneUntil=t+1;
-    saveChapterSeven();
-    return;
-  }
   if(seventhBurn&&t>=seventhBurn.next){
     if(t>=seventhBurn.end)seventhBurn=null;
     else{hurtPlayer(5,true); seventhBurn.next+=.6;}
   }
+  if(health<=0){loseLife(seventhCourt);return;}
   if(seventhRingAt!==null){
     updateSeventhRing();
     return;
   }
   if(gateOpen&&boss.hp<=LINGGUAN_STALEMATE_HP){
     boss.hp=LINGGUAN_STALEMATE_HP; boss.y=430; boss.walkAmount=0;
-    seventhStrike=null; seventhBurn=null; clearGuardControl(); clearTransformation();
-    heavenFireballs=[]; heavenBolts=[];
-    chapterTwoDialogue([
-      ['通明殿 · 佑圣真君','鞭棒相持未分胜负。传令雷府，三十六员雷将合围！'],
-      ['孙悟空','都一起来？俺老孙就现三头六臂，三根棒一齐接！']
-    ],()=>{
-      seventhRingAt=t; seventhRingWave=0; mode='play'; $('touch').hidden=false;
-      chapterTwoQuest('守住雷将合围，移动、跳跃或挥棒反击');
-    });
+    clearSeventhCombat();
+    seventhDialogue([
+      ['duel','通明殿 · 佑圣真君','王灵官的金鞭与那铁棒斗得难分高下。快发文雷府，调三十六员雷将来！'],
+      ['duel','孙悟空','前后左右都是兵刃？变！三个头，六条臂，俺这一根棒也变作三根！']
+    ],startSeventhRing);
+    return;
+  }
+  if(!gateOpen){
+    const left=guards.filter(guard=>guard.hp>0);
+    const target=left.reduce((a,b)=>Math.abs(a.x-player.x)<Math.abs(b.x-player.x)?a:b);
+    const direction=player.x>target.x+75?'← 回身击退天兵':'击退守军 →';
+    $('questTitle').textContent=direction+'　余 '+left.length+' 人';
+  }
+  if(gateOpen&&!boss.engaged){
+    if(player.x<1330){$('questTitle').textContent='穿过云廊，向右到通明殿';return;}
+    boss.engaged=true;
+    seventhDialogue([
+      ['duel','通明殿 · 王灵官','哪里走！灵霄殿前有我执殿。你那根铁棒，先过我这条金鞭！']
+    ],()=>{boss.next=t+1; seventhQuest('接战王灵官');saveChapterSeven();});
     return;
   }
   if(gateOpen&&boss.hp>0&&!enemyBound(boss)&&!seventhStrike){
@@ -9291,14 +9387,17 @@ function updateSeventhBattle(dt){
     if(boss.strikeAt){
       if(t>=boss.strikeAt){
         boss.strikeAt=0;
-        playEnemyStrike('sword');
+        playWeaponWhoosh(1.3);
         if(Math.abs(gap)<94&&player.y>350)heavenPlayerHit(26);
       }
     }else if(Math.abs(gap)<365&&t>=boss.next&&transformedForm?.id!=='fly'){
       if(!boss.skills.length)boss.skills=['lightning','melee','swords','leap'];
+      boss.walkAmount=0;
       const [pattern]=boss.skills.splice(Math.floor(Math.random()*boss.skills.length),1);
       boss.next=t+3.1;
-      if(pattern==='melee'&&Math.abs(gap)<105)boss.strikeAt=t+.4;
+      if(pattern==='melee'&&Math.abs(gap)<105){
+        boss.strikeAt=t+.48;boss.whipAt=t;
+      }
       else if(pattern==='melee'||pattern==='leap'){
         const x=Math.max(1380,Math.min(1995,player.x+12));
         seventhStrike={pattern:'leap',at:t,from:boss.x,impacts:[{type:'震',x,at:t+.94,hit:false}]};
@@ -9330,21 +9429,25 @@ function updateSeventhBattle(dt){
       shakeOnImpact(impact.x,7,.2);
       const color=seventhElements[impact.type];
       scatter(impact.x,425,36,[color,'#fff1bc'],130);
-      noiseHit(.17,.15,impact.type==='雷'?4400:1500,120);
+      if(impact.type==='雷')strikeHeavenLightning([impact.x],430);
+      else if(impact.type==='震')playBossGroundImpact('heaven');
+      else{
+        noiseHit(.22,.17,impact.type==='冰'?6200:1800,180);
+        chirp(impact.type==='冰'?1190:388,160,.26,0,.14,'triangle');
+      }
       if(Math.abs(player.x+12-impact.x)<(impact.type==='木'||impact.type==='震'?68:43)&&player.y>330&&heavenPlayerHit(impact.type==='雷'?27:impact.type==='震'?35:22)){
         if(impact.type==='火')seventhBurn={next:t+.6,end:t+2.5};
+        if(impact.type!=='火'){player.vx=0;slamActive=false;jumpRequestedUntil=-1;}
         if(impact.type==='冰')frozenUntil=t+1.35;
         if(impact.type==='木')woodBoundUntil=t+1.5;
       }
     }
     if(t>seventhStrike.impacts.at(-1).at+.6)seventhStrike=null;
   }
-  if(gateOpen&&boss.hp>0&&$('questTitle').textContent!=='接战王灵官'){
-    chapterTwoQuest('接战王灵官');
-  }
 }
 function updateSeventhRing(){
   const age=t-seventhRingAt;
+  $('questTitle').textContent='守阵 '+Math.max(0,Math.ceil(SEVENTH_RING_DURATION-age))+' 秒 · 跳跃或挥棒挡雷';
   if(seventhStrike){
     const impact=seventhStrike.impacts[0];
     if(t>=impact.at&&!impact.hit){
@@ -9360,11 +9463,12 @@ function updateSeventhRing(){
     }
     if(t>impact.at+.43)seventhStrike=null;
   }
+  if(health<=0){loseLife(seventhCourt);return;}
   if(age>=SEVENTH_RING_DURATION){
-    seventhStrike=null; seventhBurn=null; clearGuardControl(); clearTransformation();
-    hasStaff=false; heavenFireballs=[]; heavenBolts=[]; combatClones.length=0;
-    for(const id of ['health','stamina','staffButton','energy','spellButton','cloudButton'])$(id).hidden=true;
-    startSeventhBanquet();
+    clearSeventhCombat();
+    hasStaff=false; seventhRingAt=null;
+    for(const id of ['health','stamina','staffButton','energy','spellButton','cloudButton','bindButton','cloneButton','giantStaffButton'])$(id).hidden=true;
+    startSeventhWager();
     return;
   }
   if(!seventhStrike&&age>=.25+seventhRingWave*2.05){
@@ -9376,134 +9480,169 @@ function updateSeventhRing(){
   }
 }
 const seventhElements={震:'#f5d295',火:'#ff8849',冰:'#94dfff',木:'#91cb65',雷:'#b6daff'};
-function startSeventhBanquet(){
-  seventhPhase='intro'; seventhX=0; seventhY=300;
-  $('status').textContent='第七关 · 大闹天宫';
+function startSeventhWager(){
+  seventhPhase='intro'; seventhX=0; seventhY=300;cam=0;
   saveChapterSeven();
-  chapterTwoDialogue([
-    ['凌霄殿外 · 众雷将','大圣使开三条金箍棒，我等围得住他，却近不得身！'],
-    ['玉帝 · 凌霄宝殿','游奕灵官、翊圣真君，速赴西方，请佛祖来解天宫之围。'],
-    ['西天 · 灵山','天使穿过层层祥云，向如来禀明天宫之乱。'],
-    ['如来 · 灵山','阿傩、迦叶，随我往天宫一趟。'],
-    ['如来 · 凌霄殿外','诸雷将且住兵刃，放开阵势。大圣且收了法相，你有何本领，敢来争这天宫？'],
-    ['孙悟空','我会七十二般变化，一个筋斗十万八千里。玉帝坐了这许多年，这宝座也该轮到俺老孙。'],
-    ['如来','你若翻得出我右手掌心，我便请玉帝让出天宫。若翻不出，便先下界，再修几劫。'],
-    ['孙悟空','一言为定！俺老孙这就飞给你看。']
+  seventhDialogue([
+    ['ring','灵霄殿外 · 雷部众将','三条棒舞得风车一般！我们三十六人，只围得住他，却近不了身！'],
+    ['order','玉帝','殿外喊杀声越来越近了。游奕灵官、翊圣真君，二位速往西天，替朕请佛老救驾！'],
+    ['journey','西去灵山','二圣驾云赶到雷音宝刹，向四金刚、八菩萨行礼，请他们通报。'],
+    ['temple','如来','玉帝有何事，劳二位远来？'],
+    ['temple','游奕灵官','花果山有个猴王，封了弼马温，嫌官小。又封齐天大圣，叫他管桃园，他却偷桃饮酒，吃尽仙丹。'],
+    ['temple','翊圣真君','二郎真君好容易擒住他，老君炼了四十九日，他竟跳出炉来。眼下金鞭、雷将都挡不住他了！'],
+    ['temple','如来','诸位安坐法堂。阿傩、迦叶，你二人随我去一趟天宫。'],
+    ['truce','如来 · 灵霄门外','众将收起兵器，让开一条路。请那大圣出来，我有话问他。'],
+    ['wager','孙悟空','你是何方善士，怎么一句话，便叫他们都住了手？'],
+    ['wager','如来','我是西方来的释迦牟尼。你在何处修行，为何一再闹上天宫？'],
+    ['wager','孙悟空','我生在花果山，家住水帘洞。如今嫌凡间地窄，想搬来天上，坐一坐灵霄殿的宝座！'],
+    ['wager','如来','玉帝从小修持，历过一千七百五十劫。你有些什么本事，敢与他争位？'],
+    ['wager','孙悟空','他修得久，难道便该永远坐着？我会七十二变，翻个筋斗便是十万八千里！'],
+    ['palm','如来','那就赌一赌。你翻出我这只右手，我请玉帝往西方去，把天宫让给你。若翻不出，便下界再修几劫。'],
+    ['palm','孙悟空','这么小的一只手？这话你可做得主？'],
+    ['palm','如来','做得。请上来罢。'],
+    ['onPalm','孙悟空','金箍棒，收！看仔细了，俺老孙去也！']
   ],()=>startPalmFlight('out',0));
 }
-function startSeventhSeal(){
+function startSeventhFeast(){
   seventhPhase='feast';
   saveChapterSeven();
-  chapterTwoDialogue([
-    ['玉帝 · 安天大会','多谢佛祖平息天宫之乱。今日设宴，众仙同谢佛祖。'],
-    ['王母娘娘','前番蟠桃会被搅散。今日我亲摘几枚大桃，敬献佛祖。'],
-    ['巡山灵官','启禀佛祖，那大圣已从山下伸出头来。'],
-    ['如来','阿傩，把这张封帖贴在山顶，他便掀不动山了。']
-  ],()=>{
-    seventhPhase='seal';
-    seventhAt=t;
-    mode='seven-seal';
-    saveChapterSeven();
-    $('touch').hidden=true;
-  });
+  seventhDialogue([
+    ['welcome','天蓬、天佑','佛祖留步！陛下亲自来谢您了。'],
+    ['welcome','玉帝','有劳佛祖救驾。请多留一日，容朕设宴，众仙一同奉谢。'],
+    ['feast','群仙','三清、四御，各路仙真都到了。七宝灵台已经备好，还请佛祖给这场盛会取个名字。'],
+    ['feast','如来','如今天宫安宁，就叫安天大会吧。'],
+    ['peaches','王母娘娘','上回蟠桃会散了，宾客都没吃成。今日我亲手摘了几枚好桃，敬奉佛祖。'],
+    ['gifts','安天大会','寿星捧来紫芝瑶草，赤脚大仙也赶到了，献上交梨、火枣。仙乐声里，忽有灵官匆匆入殿。'],
+    ['alarm','巡视灵官','报！山下那猴王，竟把头伸出来了！'],
+    ['writ','如来','无妨。阿傩，取这张六字金帖，贴在五行山顶。']
+  ],()=>seventhCinema('seal'));
 }
-function startPalmFlight(phase,x,y=300){
-  seventhPhase=phase;
-  seventhX=x;
-  seventhY=y;
+function startSeventhEpilogue(){
+  seventhPhase='epilogue';saveChapterSeven();
+  seventhDialogue([
+    ['sealed','五行山下','金帖一贴，山石生根，缝隙合拢。悟空还能呼吸，手也伸得出来，只是再也掀不动这座山。'],
+    ['watch','如来 · 临行嘱咐','本山土地，你和五方揭谛一同看守。他饿了，给他铁丸；渴了，给他化开的铜汁。'],
+    ['watch','如来','等他受满了这场劫数，自会有人来救他。'],
+    ['alone','五行山下 · 日暮','风吹过松梢。悟空伸手去够一片飘下的叶子。山道尽头，迟迟不见来人。']
+  ],finishChapterSeven);
+}
+function startPalmFlight(phase,x=0,y=300){
+  seventhPhase=phase;seventhAt=t;
+  seventhX=Math.max(0,Math.min(PALM_DISTANCE,x));
+  seventhY=Math.max(245,Math.min(340,y));
   seventhFlipAt=-Infinity;
-  mode='play';
+  mode='play';cam=0;
   $('touch').hidden=false;
-  $('hud').hidden=false;
-  $('status').textContent='第七关 · 如来的赌约';
-  chapterTwoQuest(phase==='out'?'按 ↑ 或跳跃翻筋斗，向天边前进':'按 ↑ 或跳跃翻筋斗，返回如来面前');
+  seventhQuest(phase==='out'?'按 ↑ 或跳跃翻筋斗，向天边飞去':'按 ↑ 或跳跃翻筋斗，回到如来掌中');
   saveChapterSeven();
 }
 function flipSeventh(){
   if(mode!=='play'||paused||t-seventhFlipAt<1.05)return;
   seventhFlipAt=t;
   seventhFlipOrigin=seventhX;
-  noiseHit(.18,.08,1600,420);
+  playWeaponWhoosh(.6);
+  noiseHit(.42,.11,2650,390,.29);
+  chirp(310,800,.28,.28,.055,'triangle');
 }
 function updateSeventhAudio(){
-  if(t<seventhSoundAt)return;
+  // The score schedules in small time slices. Do not throttle it with the ambience.
+  if(seventhPhase==='battle'&&mode==='play')playBossScore('lingguan');
+  if(t<seventhSoundAt||mode==='end')return;
   seventhSoundAt=t+.46;
-  if(['furnaceWalk','furnaceLeap','kick','furnaceExit','bricks'].includes(seventhPhase)){
+  if(seventhRooms.includes(seventhPhase)||seventhShot==='furnace'){
     noiseHit(.48,.048,720,290);
     noiseHit(.13,.035,2100,720,.12);
   }else if(seventhPhase==='battle'){
-    playBossScore('erlang');
-    if(Math.abs(player.vx)>10&&player.ground)noiseHit(.10,.093,1340,180);
-    else if(seventhEnemies.some(enemy=>enemy.hp>0&&enemy.walkAmount>.3&&Math.abs(enemy.x-player.x)<165))
-      noiseHit(.11,.055,1070,220);
-  }else if(['out','back','pillars'].includes(seventhPhase)){
+    if(seventhEnemies.some(enemy=>enemy.hp>0&&enemy.walkAmount>.3&&Math.abs(enemy.x-player.x)<165))noiseHit(.11,.055,1070,220);
+  }else if(seventhFlights.includes(seventhPhase)||seventhPhase==='pillars'){
     noiseHit(.6,.035,980,390);
-  }else if(seventhPhase==='feast'||seventhPhase==='intro'){
-    const notes=[392,440,494,587,494,440];
-    tone(notes[Math.floor(t/.46)%notes.length],.24);
-  }else if(seventhPhase==='fall'){
-    noiseHit(.45,.08,610,130);
-  }
+  }else if(['feast','intro','seal','epilogue','reveal'].includes(seventhPhase)){
+    const notes=seventhPhase==='feast'?[69,74,76,78,81,0,76,74,71,74,69,66,64,0,62,0]:
+      [57,0,64,69,71,0,76,0,74,71,69,0,64,0,62,0];
+    const i=seventhBeat++%16;
+    orchestraNote(notes[i],.63,'pluck',.082);
+    if(i%4===0)orchestraNote(i===8?43:45,1.72,'strings',.026);
+  }else if(seventhPhase==='fall')noiseHit(.45,.08,610,130);
 }
 function updateChapterSeven(dt){
-  if(seventhPhase==='bricks'){
-    if(!seventhBrickHit&&t-seventhAt>=3.15){
-      seventhBrickHit=true;
-      noiseHit(.75,.27,1100,65);
-      chirp(125,43,.65,0,.17,'triangle');
-      shakeOnImpact(523,12,.36);
+  if(seventhPhase==='embers'){
+    if(!seventhImpact&&t-seventhAt>=1.65){
+      seventhImpact=true;shakeOnImpact(480,9,.33);
+      noiseHit(.75,.32,760,55);chirp(142,48,.45,.03,.18);
     }
-    if(t-seventhAt>=5)returnToSeventhFurnace();
+    if(t-seventhAt>5.8)finishChapterSeven();
+    return;
+  }
+  if(seventhPhase==='bricks'){
+    const age=t-seventhAt;
+    if(!seventhImpact&&age>=.52){
+      seventhImpact=true;shakeOnImpact(484,9,.3);
+      noiseHit(.65,.36,940,65); chirp(246,70,.71,.03,.19,'triangle');
+      for(let i=0;i<3;i++)orchestraNote(53+i*7,1,'pluck',.11,i*.06);
+    }
+    if(age>=3.6)returnToSeventhFurnace();
     return;
   }
   if(seventhPhase==='fall'){
-    if(t-seventhAt>=4.6)startSeventhSeal();
+    if(!seventhImpact&&t-seventhAt>=3.25){
+      seventhImpact=true; shakeOnImpact(480,14,.55);
+      noiseHit(.97,.44,620,54);noiseHit(.45,.21,2400,210,.08);chirp(147,33,.91,0,.22);
+    }
+    if(t-seventhAt>=5.5)startSeventhFeast();
     return;
   }
   if(seventhPhase==='seal'){
-    if(t-seventhAt>=2.8)finishChapterSeven();
+    if(!seventhImpact&&t-seventhAt>=1.68){
+      seventhImpact=true;
+      [62,69,76].forEach((n,i)=>orchestraNote(n,1.2,'pluck',.14,i*.08));
+      shakeOnImpact(480,4,.3);
+    }
+    if(t-seventhAt>=3.6)startSeventhEpilogue();
     return;
   }
   if(mode!=='play')return;
-  if(seventhPhase==='battle'){updateSeventhBattle(dt);return;}
+  if(seventhPhase==='battle'){
+    updateSeventhBattle(dt);
+    if(mode==='play'&&health<=0)loseLife(seventhCourt);
+    return;
+  }
   if(seventhPhase==='doorCross'){
     seventhExit.elapsed+=dt;
-    player.x=seventhExit.x+(854-seventhExit.x)*heavenEase(seventhExit.elapsed/.55);
+    player.x=seventhExit.x+(830-seventhExit.x)*heavenEase(seventhExit.elapsed/.55);
     if(seventhExit.elapsed>=.7)startSeventhBattle();
     return;
   }
   if(seventhPhase==='furnaceLeap'){
-    seventhExit.elapsed=Math.min(.94,seventhExit.elapsed+dt);
-    const u=seventhExit.elapsed/.94;
-    if(u<.23){
-      player.x=seventhExit.x+(536-seventhExit.x)*heavenEase(u/.23);
-      player.y=396-20*heavenEase(u/.23);
-    }else if(u<.53){
-      player.x=536;
-      player.y=376-150*heavenEase((u-.23)/.30);
+    seventhExit.elapsed=Math.min(1.12,seventhExit.elapsed+dt);
+    const u=seventhExit.elapsed/1.12;
+    if(u<.2){
+      player.x=seventhExit.x+(536-seventhExit.x)*heavenEase(u/.2);
+      player.y=396+6*Math.sin(u*5*Math.PI);
     }else{
-      const landing=(u-.53)/.47;
-      player.x=536+113*heavenEase(landing);
-      player.y=226+170*landing**2;
+      const jump=(u-.2)/.8;
+      player.x=536+113*heavenEase((jump-.41)/.59);
+      player.y=396-820*jump*(1-jump);
     }
     if(u>=1){
-      seventhPhase='kick'; player.ground=true; player.face=-1; player.vy=0;
+      seventhPhase='kick'; player.ground=true; player.face=-1; player.vy=player.vx=0;
       noiseHit(.13,.15,920,170);
-      chapterTwoQuest('靠近八卦炉，按 E 踹翻');
+      $('touch').hidden=false;
+      seventhQuest('靠近铜炉，按 E 踹翻');
       saveChapterSeven();
     }
     return;
   }
   if(['furnaceWalk','kick','furnaceExit'].includes(seventhPhase)){
     updateRun(dt);
-    moveOnPlatforms(seventhFurnaceFloor,dt,seventhPhase==='furnaceExit'?920:seventhPhase==='kick'?760:590);
+    moveOnPlatforms(seventhFurnaceFloor,dt,seventhPhase==='furnaceExit'?920:seventhPhase==='kick'?760:595);
     if(seventhPhase==='furnaceWalk'){
-      player.x=Math.max(458,player.x);
+      player.x=Math.max(467,player.x);
       if(seventhOpened&&!player.ground){
         seventhExit={x:player.x,elapsed:0};
         seventhPhase='furnaceLeap'; player.face=1; jumpRequestedUntil=-1;
+        $('touch').hidden=$('quest').hidden=true;
       }
-    }
+    }else player.x=Math.max(seventhPhase==='kick'?629:579,player.x);
     return;
   }
   const flipAge=t-seventhFlipAt;
@@ -9513,230 +9652,792 @@ function updateChapterSeven(dt){
   }
   if(seventhPhase==='out'&&seventhX>=PALM_DISTANCE){
     seventhPhase='pillars';
-    chapterTwoDialogue([
-      ['孙悟空','飞了这么久，前面总算有东西了。五根柱子，准是到了天边！'],
-      ['孙悟空','这些柱子直伸到云外，连顶都望不见。想必撑着天穹。'],
-      ['孙悟空','只凭一张嘴，他未必肯认。且在中间的柱子留个记号。'],
-      ['云海 · 天边','悟空拔下一根毫毛，变成一支笔，在中间那根柱子上写下「齐天大圣到此一游」。'],
-      ['孙悟空','字已留下。待俺老孙回去，看他还有什么话说。']
-    ],()=>startPalmFlight('back',PALM_DISTANCE,seventhY),index=>{if(index===3)seventhAt=t;});
+    seventhDialogue([
+      ['pillars','孙悟空','咦？五根肉红柱子，顶着一股青气，前面竟没路了！'],
+      ['pillars','孙悟空','这里准是天尽头。回去叫玉帝搬家……且慢，空口无凭，他赖账怎么办？'],
+      ['brush','孙悟空','拔根毫毛，吹口仙气。变！好一枝双毫笔！'],
+      ['write','天尽头 · 留记','悟空飞到当中那根柱子旁，蘸足了墨，从上往下一气写了八个字。'],
+      ['mark','孙悟空','有字为证，还怕他不认？嘿嘿，第一根柱子底下，再撒泡尿作个记号。'],
+      ['mark','孙悟空','这回可得回去讨天宫了！']
+    ],()=>startPalmFlight('back',PALM_DISTANCE,seventhY));
   }else if(seventhPhase==='back'&&seventhX<=0){
     seventhPhase='reveal';
-    chapterTwoDialogue([
-      ['孙悟空','俺老孙已飞到天边，还在柱上写了字。你该认输了吧！'],
-      ['如来','你低头看看，我右手中指上写着什么？'],
-      ['孙悟空','这几个字，分明就是我在那根柱上写的！'],
-      ['孙悟空','这怎么可能？俺老孙再翻一个筋斗！']
-    ],()=>{
-      seventhPhase='fall'; seventhAt=t; mode='seven-fall';
-      saveChapterSeven();
-      $('touch').hidden=true; $('quest').hidden=true; keys.clear();
-    });
+    seventhDialogue([
+      ['return','孙悟空','俺老孙去过又回来了。快请玉帝让出天宫吧！'],
+      ['return','如来','你连我的手掌都没离开，怎么就来讨天宫了？'],
+      ['return','孙悟空','我到天边见了五根柱子，还留了记号。你敢跟我去看吗？'],
+      ['print','如来','何必再走一趟？你低下头，看看我的右手。'],
+      ['print','孙悟空','中指上是我的字！大指丫里……连那股臊气也在！'],
+      ['print',{q:'悟空以为的天尽头，究竟在哪里？',a:['西天门外','如来右手的五指间','五行山顶'],right:1,why:'他在中间柱子上写的字，正留在如来的右手中指上。'}],
+      ['escape','孙悟空','莫非你能未卜先知，把字先写在这里？我不信！再去一遭！']
+    ],()=>seventhCinema('fall'));
   }
 }
 function finishChapterSeven(){
-  seventhPhase='complete';
-  mode='end';
+  seventhPhase='complete';mode='end';
   for(const id of ['pause','touch','quest','hud','dialog'])$(id).hidden=true;
   $('ending').hidden=false;
-  $('ending').innerHTML='<div class="ending-summary"><h2>五行山下</h2><p>第七关完成 · 大闹天宫</p></div><div class="ending-actions"><button class="primary" id="replaySeventh">再游第七关</button></div>';
+  $('ending').innerHTML='<div class="ending-summary"><span class="eyebrow">第 七 回　终</span><h2>五行山下</h2><div class="cn-title">八卦炉中逃大圣　五行山下定心猿</div></div><div class="ending-actions"><button class="primary" id="replaySeventh">再游第七关</button><button class="subtle" id="seventhAfterword">看后话 · 火焰山</button></div>';
   $('replaySeventh').onclick=()=>startChapterFresh(7);
+  $('seventhAfterword').onclick=()=>{
+    seventhPhase='embers';seventhAt=t;seventhImpact=false;
+    $('ending').hidden=true;mode='seven-embers';
+    $('status').textContent='后话 · 火焰山的来历';
+    $('hint').textContent='第六十回，土地向悟空道出当年因由。';
+  };
+  $('status').textContent='第七关完成 · 五行山下定心猿';
+  $('hint').textContent='本回已通关，可从关卡选择重游。';
   saveChapterSeven();
 }
-function drawSeventhWukong(x,y,face,angle=0,flatten=1){
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.rotate(angle);
-  ctx.scale(face,flatten);
-  drawPlayerMonkey(-12,-34,1,false,1,true,true);
-  ctx.translate(17,-14);ctx.rotate(-.60);
-  drawStaffShaft(-28,55);
+
+// Seventh chapter scenery. Local coordinates are in the same 960 × 540
+// space as the other chapters, including the moving platforms and shadows.
+function sevenAt(x,y,scale=1,face=1,angle=0){
+  ctx.save();ctx.translate(x,y);ctx.scale(scale*face,scale);ctx.rotate(angle);
+}
+function sevenOval(x,y,rx,ry,color){
+  ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
+}
+function sevenBand(x,y,w,h,colors){
+  rect(x,y,w,h,lightGradient(x,y,x+w,y,colors.map((color,i)=>[i/(colors.length-1),color])));
+}
+function sevenDisc(x,y,r,color){
+  for(let i=-r;i<r;i+=2){
+    const w=Math.round(Math.sqrt(r*r-(i+1)**2));
+    rect(x-w,y+i,w*2,2,color);
+  }
+}
+function sevenMotes(x,y,width,height,count,color,speed){
+  for(let i=0;i<count;i++){
+    const age=((i*.618+t*speed)%1+1)%1;
+    const px=x+(i*137.7)%width+Math.sin(t*.6+i)*12,py=y+height*(1-age);
+    ctx.save();ctx.globalAlpha*=Math.sin(Math.PI*age)*.82;
+    rect(px,py,2+i%2,2,color);
+    if(i%7===0){rect(px-2,py+.5,6,1,color);rect(px+.5,py-2,1,6,color);}
+    ctx.restore();
+  }
+}
+function sevenCloud(x,y,s,shade,light){
+  sevenAt(x,y,s);
+  for(const [dx,dy,r] of [[-82,1,22],[-47,-5,35],[-9,-19,46],[36,-7,32],[72,0,25]]){
+    sevenOval(dx,dy,r,r*.57,light);sevenOval(dx,dy+5,r,r*.56,shade);
+  }
+  sevenOval(0,9,121,8,shade);
+  rect(-140,11,221,3,light);rect(-109,18,92,2,light);
   ctx.restore();
 }
 function drawSeventhSky(palette,c=0){
-  rect(0,0,W,H,lightGradient(0,0,0,H,[[0,palette[0]],[.58,palette[1]],[1,palette[2]]]));
-  const sun=725-c*.046;
-  glow(sun,102,188,'#fff1c278');
-  poly([[sun-21,94],[sun-9,81],[sun+10,81],[sun+22,94],[sun+22,110],[sun+9,122],[sun-10,122],[sun-22,110]],'#fff4ce');
-  for(let layer=0;layer<3;layer++){
-    for(let i=0;i<7;i++){
-      const x=((i*204-c*(.12+layer*.17)-t*(5+layer*3))%1428+1428)%1428-211;
-      const y=215+layer*88+(i*37)%62, w=154+(i%3)*34;
-      const fill=['#dcefed73','#eaf4eea6','#fff4d9'][layer];
-      poly([[x,y],[x+18,y-8],[x+44,y-9],[x+59,y-21],[x+86,y-23],
-        [x+109,y-14],[x+w-14,y-10],[x+w,y],[x+w-31,y+7],[x+13,y+6]],fill);
-      rect(x+56,y-13,w-85,2,'#fff9e3a8');
-    }
+  rect(0,0,W,H,lightGradient(0,0,0,H,[[0,palette[0]],[.65,palette[1]],[1,palette[2]]]));
+  const sun=745-c*.037;
+  glow(sun,131,202,'#ffedbcba');
+  sevenDisc(sun,131,29,'#fff4cf');
+  for(let i=0;i<25;i++){
+    const x=((i*251-c*.08-t*3)%1250+1250)%1250-180;
+    rect(x,69+i*37%249,48+i*71%149,1+i%3,'#fffbda40');
+  }
+  for(let i=0;i<9;i++){
+    const x=((i*197-c*.18-t*7)%1773+1773)%1773-268;
+    sevenCloud(x,204+i*37%123,.56+(i%4)*.24,'#e4efea99','#fff9dfb0');
   }
 }
-function drawSeventhStoneFloor(y,theme){
-  const {top,bottom,joint}=theme;
-  rect(0,y,W,H-y,lightGradient(0,y,0,H,[[0,top],[1,bottom]]));
-  for(const row of [y+13,y+34,y+64,y+105]){
-    if(row>H)continue;
-    rect(0,row,W,1,joint);
-  }
-  for(let i=-6;i<=6;i++){
-    const far=480+i*59,near=480+i*152;
-    poly([[far,y],[far+1,y],[near+2,H],[near,H]],joint);
+function sevenCloudBank(c,y,near=false){
+  for(let i=0;i<9;i++){
+    const x=((i*215-c*(near?.86:.32)-t*(near?18:9))%1935+1935)%1935-298;
+    sevenCloud(x,y+i*43%62,1.2+i%3*.4,near?'#e3ebdb':'#d6e8e4','#fff8dc');
   }
 }
-function drawSeventhHall(kind){
-  const furnace=kind==='furnace', feast=kind==='feast';
-  const wall=furnace?['#32283a','#835757','#d7a774']:feast?['#7fa9ba','#dae1cb','#f0cba0']:['#698caa','#bfd8d7','#f3d6a6'];
-  rect(0,0,W,H,lightGradient(0,0,0,H,[[0,wall[0]],[.53,wall[1]],[1,wall[2]]]));
-  if(furnace){
-    for(let i=0;i<8;i++){
-      const x=i*140;
-      poly([[x,83],[x+57,83],[x+98,122],[x+98,399],[x,399]],'#4d3746');
-      poly([[x+7,96],[x+55,96],[x+87,128],[x+87,393],[x+7,393]],'#71504e');
-      for(let j=0;j<3;j++)rect(x+12,161+j*77,71,1,'#b478626a');
+function sevenRoof(x,y,s,far=false){
+  sevenAt(x,y,s);
+  const ink=far?'#587e8c':'#193845', jade=far?'#739694':'#316260', gold=far?'#d7c497':'#d49652';
+  rect(-109,-4,218,13,ink);rect(-100,8,200,3,gold);
+  for(const side of [-1,1]){
+    sevenAt(0,0,1,side);
+    poly([[0,-57],[20,-57],[46,-36],[82,-19],[111,-16],[133,-25],[119,-3],[110,3],[0,3]],ink);
+    poly([[0,-51],[20,-51],[51,-30],[84,-16],[114,-13],[127,-19],[117,-8],[0,-8]],jade);
+    for(let k=0;k<12;k++){
+      const xx=k*10,top=-50+37*heavenEase((xx+5)/95);
+      poly([[xx,top],[xx+2,top],[xx+9,-8],[xx+6,-8]],'#a9c7ad55');
+      rect(xx,-7,6,3,gold);
     }
-  }else{
-    for(let i=0;i<5;i++){
-      const x=35+i*182;
-      poly([[x,381],[x,125],[x+21,101],[x+142,101],[x+157,126],[x+157,381]],'#8fa9ab');
-      poly([[x+12,374],[x+12,131],[x+31,113],[x+129,113],[x+146,134],[x+146,374]],'#dae7d5');
-      for(let j=0;j<3;j++){
-        const y=232+j*44+(i%2)*15;
-        poly([[x+13,y],[x+36,y-12],[x+65,y-13],[x+80,y-6],[x+140,y]],'#f5efdb');
+    poly([[0,-56],[25,-56],[44,-42],[82,-23],[111,-18],[132,-29],[132,-24],[111,-14],[83,-19],[42,-39],[23,-52],[0,-52]],gold);
+    rect(124,-32,6,9,gold);rect(129,-36,3,5,'#ffe8ac');
+    for(const off of [17,52,87]){rect(off,6,19,7,ink);rect(off+3,11,13,5,gold);}
+    ctx.restore();
+  }
+  rect(-24,-60,48,6,gold);
+  rect(-17,-62,34,2,'#ffe6a9');
+  poly([[-5,-60],[0,-76],[5,-60]],gold);
+  ctx.restore();
+}
+function sevenTower(x,y,s,levels=2,far=false){
+  sevenAt(x,y,s);
+  for(let i=0;i<levels;i++){
+    const k=1-i*.16;
+    sevenAt(0,-i*64,k);
+    rect(-88,-67,176,67,far?'#72909b':'#693849');
+    for(let j=-2;j<=2;j++){
+      const xx=j*33;
+      rect(xx-12,-56,24,51,far?'#b1beb0':'#cca576');
+      rect(xx-9,-53,18,46,far?'#829ea4':'#572f3e');
+      rect(xx-7,-50,14,28,far?'#aebeb4':'#edc07c');
+      for(let d=-4;d<=4;d+=4)rect(xx+d,-50,1,29,far?'#839d9d':'#915744');
+      rect(xx-7,-43,14,2,far?'#839d9d':'#915744');
+    }
+    rect(-101,-5,202,9,far?'#bccdc3':'#e7c99b');
+    sevenRoof(0,-75,1,far);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function sevenSkyline(c=0){
+  drawSeventhSky(['#427aa5','#b0d9e1','#ffe5b6'],c);
+  for(let i=0;i<10;i++){
+    const x=i*222-c*.28-83;
+    if(x<-150||x>1110)continue;
+    ctx.save();ctx.globalAlpha=.6;
+    sevenTower(x,315+(i%2)*27,.57+i%3*.12,1+i%3,true);
+    ctx.restore();
+  }
+  sevenCloudBank(c,343);
+  lightShaft(715-c*.04,0,544,96,'#fff4be49');
+}
+function sevenFloor(y,night=false){
+  rect(0,y,W,H-y,lightGradient(0,y,0,H,[[0,night?'#b27857':'#f4deae'],[.32,night?'#895243':'#d6b99f'],[1,night?'#31283b':'#8f767c']]));
+  const joint=night?'#4c333e99':'#98757677';
+  for(let i=-10;i<=10;i++){
+    const x=480+i*68,xx=480+i*174;
+    poly([[x,y],[x+1,y],[xx+2,H],[xx,H]],joint);
+  }
+  for(const d of [8,22,44,78,125,183]){
+    rect(0,y+d,W,2,joint);rect(0,y+d+2,W,1,'#ffecbf42');
+  }
+  rect(0,y-12,W,12,night?'#4c303a':'#aa7a62');rect(0,y-12,W,3,'#f7d392');
+}
+function sevenColumn(x,y,bottom,r,dark=false){
+  sevenBand(x-r,y,r*2,bottom-y,dark?['#352434','#844239','#ab563e','#66303b','#331f31']:['#4b303f','#bd5946','#e28c57','#a44b43','#552e40']);
+  for(const offset of [y+12,bottom-42]){
+    rect(x-r-3,offset,2*r+6,13,'#784439');
+    for(const dy of [0,4,11])rect(x-r-3,offset+dy,2*r+6,2,'#e4b068');
+  }
+  for(const [dy,w,h] of [[29,4,6],[24,9,5],[19,6,9],[11,14,12]]){
+    rect(x-r-w,bottom-dy,2*(r+w),h,dark?'#4a3340':'#65545c');
+    rect(x-r-w,bottom-dy,2*(r+w),2,dark?'#ca8751':'#f3d195');
+  }
+}
+function sevenLamp(x,y,s){
+  glow(x,y+80*s,83*s,'#ffac479c');
+  sevenAt(x,y,s);
+  rect(-1,0,2,67,'#d3a060');
+  ctx.translate(0,79);ctx.rotate(Math.sin(t*1.6+x)*.047);
+  poly([[-13,-16],[13,-16],[19,-6],[19,9],[11,19],[-11,19],[-19,9],[-19,-6]],'#872d32');
+  sevenBand(-15,-12,30,25,['#b03635','#ff8e39','#ffe28a','#f89a3b','#a73836']);
+  for(const j of [-9,8])rect(j,-12,2,25,'#b04b32');
+  for(const j of [-19,14]){rect(-13,j,26,5,'#603739');rect(-13,j,26,2,'#ffd382');}
+  for(let j=-3;j<=3;j+=3)rect(j,19,2,19-Math.abs(j),'#e28c42');
+  ctx.restore();
+}
+function sevenHall(kind){
+  const dark=kind==='furnace',feast=kind==='feast';
+  if(dark)rect(0,0,W,H,lightGradient(0,0,0,440,[[0,'#15192b'],[.68,'#522c3c'],[1,'#ac5744']]));
+  else sevenSkyline();
+  for(let i=0;i<5;i++){
+    const x=80+200*i;
+    if(dark){
+      rect(x-78,68,158,297,'#291f32');
+      rect(x-71,77,144,281,'#88483d');
+      rect(x-68,79,138,276,lightGradient(0,80,0,353,[[0,'#341f36'],[.65,'#cc6c44'],[1,'#ffcc79']]));
+      for(let j=-6;j<=6;j++)rect(x+j*10,80,3,276,'#482738');
+      for(const dy of [102,108,140,218,275,315,321])rect(x-68,dy,137,4,'#532d38');
+      for(const side of [-1,1]){
+        const xx=x+side*43;
+        for(let dy=126;dy<312;dy+=43){
+          poly([[xx-11,dy],[xx,dy-14],[xx+11,dy],[xx,dy+14]],'#663442');
+          poly([[xx-7,dy],[xx,dy-10],[xx+7,dy],[xx,dy+10]],'#d78c50');
+        }
+      }
+    }else{
+      for(const side of [-1,1]){
+        sevenAt(x,42,1,side);
+        poly([[0,0],[99,0],[99,225],[80,189],[71,109],[48,56],[21,35],[0,34]],feast?'#8a3643':'#224651');
+        poly([[0,28],[29,31],[58,59],[78,111],[92,163],[87,168],[72,113],[54,64],[27,36],[0,34]],'#f3b961');
+        rect(77,145,13,7,'#ffce7e');rect(80,152,5,80,'#ab4c40');
+        ctx.restore();
       }
     }
   }
-  drawSeventhStoneFloor(furnace?426:392,furnace?
-    {top:'#a17a67',bottom:'#503a46',joint:'#634850'}:
-    {top:'#e6d3ad',bottom:'#aa9390',joint:'#927f8066'});
-  for(const x of [38,245,715,922]){
-    rect(x-14,78,28,310,furnace?'#804f4d':'#a26f73');
-    rect(x-10,84,6,298,furnace?'#b77a59':'#deb091');
-    rect(x-21,374,42,17,'#8e6763');
-    rect(x-21,376,42,3,'#e4b986');
-    if(furnace||feast)drawBodhiLantern(x+(x<480?49:-49),165);
+  sevenFloor(372,dark);
+  for(let i=0;i<6;i++)sevenColumn(i*200-19,35,377,19,dark);
+  rect(0,0,W,43,'#291f31');rect(0,41,W,15,'#71403d');rect(0,45,W,3,'#ebae69');
+  for(let i=0;i<30;i++){
+    const x=i*33;
+    rect(x,12,29,21,'#2d5557');rect(x+3,15,23,15,'#c48e53');rect(x+5,17,19,11,'#443744');
   }
-  poly([[0,0],[W,0],[W,78],[730,70],[480,55],[212,70],[0,80]],furnace?'#3a2c3e':'#534961');
-  rect(0,68,W,7,furnace?'#b1795d':'#c8a17e');
-  for(let i=0;i<24;i++){
-    const x=(i*127)%W,y=84+(i*89-t*(8+i%4)+8000)%300;
-    rect(x,y,2,2,furnace?'#f5b46a99':'#fff0c699');
+  for(const x of [62,259,700,898])sevenLamp(x,48,x===62||x===898?1.25:.89);
+  for(const x of [34,926])sevenColumn(x,0,458,28,dark);
+  if(!dark){
+    poly([[381,373],[579,373],[829,540],[131,540]],'#8c3540');
+    poly([[395,373],[565,373],[794,540],[166,540]],'#e9bb6b');
+    poly([[398,373],[562,373],[777,540],[183,540]],'#ae4847');
+  }
+  for(const x of [300,618])lightShaft(x,86,391,96,dark?'#ff9e521c':'#fff1b547');
+  sevenMotes(38,76,895,366,52,dark?'#ffc274':'#fff4c5',.066);
+}
+
+// Story actors use fixed, feet-relative poses. Attack state from the playable
+// monkey must not rotate a prisoner or leave a weapon in his hand in the wager.
+function sevenMonkey(x,y,face=1,s=1,angle=0,staff=false,walk=false,air=0){
+  sevenAt(x,y-18*s,s,face,angle);
+  monkey(0,-18,1,walk,1,false,true,{air,stride:walk?.86:0});
+  if(staff){
+    sevenAt(14,5,1,1,-.55);
+    drawStaffShaft(-33,63);
+    rect(-4,-1,8,6,'#edb466');rect(-3,-1,6,2,'#ffda87');
+    ctx.restore();
+  }
+  ctx.restore();
+}
+function sevenPortrait(x,y,s,face,role,tilt=0){
+  const ink='#292333',gold='#f7c574',skin='#efb582';
+  const robes={
+    lao:['#304563','#67969c','#ecf0d6'],child:['#65403e','#cd6340','#ffd682'],
+    keeper:['#29364c','#537288','#adcebd'],envoy:['#30455c','#457d88','#b7dbbc'],
+    general:['#4a283f','#a13c45','#eb945b'],ananda:['#793541','#c7613e','#ffbf61'],
+    kasyapa:['#422c3e','#90504b','#e39451'],queen:['#6f3151','#be4e61','#ffe0ac'],
+    elder:['#634359','#a65c55','#f1b783'],earth:['#463342','#795445','#ca9156']
+  };
+  const [shade,mid,light]=robes[role];
+  const old=['lao','keeper','elder','earth'].includes(role);
+  const monk=role==='ananda'||role==='kasyapa';
+  const cap=role==='envoy'||role==='general';
+  const child=role==='child';
+  sevenAt(x,y,s,face,tilt);
+  rect(-14,-4,12,5,ink);rect(6,-4,13,5,ink);
+  ctx.translate(0,Math.sin(t*2.4+x)*.65);
+  poly([[-25,-4],[-18,-49],[-10,-57],[10,-57],[19,-47],[26,-4],[5,-2]],shade);
+  poly([[-20,-7],[-15,-44],[-10,-53],[10,-53],[15,-46],[20,-6],[4,-5]],mid);
+  poly([[-9,-52],[7,-45],[5,-9],[-3,-5],[-12,-7]],light);
+  poly([[11,-54],[-8,-36],[-15,-6],[-9,-6],[-4,-33],[15,-48]],shade);
+  poly([[10,-54],[-10,-36],[-9,-32],[15,-51]],gold);
+  rect(-16,-29,34,6,shade);rect(-15,-28,31,2,gold);rect(3,-30,7,7,'#ebac54');rect(5,-29,3,4,'#8ac5aa');
+  for(let i=0;i<6;i++)rect(-17+i*7,-9,4,2,gold);
+  poly([[-15,-50],[-25,-40],[-29,-18],[-21,-13],[-7,-20],[9,-35],[5,-41],[-10,-36]],shade);
+  poly([[-15,-48],[-22,-38],[-25,-21],[-20,-18],[-6,-24],[7,-35],[4,-39],[-11,-34]],mid);
+  poly([[-19,-22],[-7,-27],[2,-37],[6,-34],[-6,-24]],light);
+  rect(2,-39,5,8,gold);rect(6,-38,9,5,skin);rect(14,-37,5,5,skin);
+  if(monk){
+    for(let j=0;j<9;j++)rect(-9+j*2,-49+8*Math.sin(j*.4),3,3,'#763733');
+  }
+  rect(-4,-57,12,8,'#cc835e');
+  const hair=old?'#fff5da':ink;
+  poly([[-12,-56],[-15,-68],[-10,-78],[1,-82],[11,-77],[14,-67],[13,-57],[7,-51],[-5,-52]],old?'#b5c8be':monk?'#b76e50':ink);
+  poly([[-9,-69],[0,-76],[11,-71],[13,-59],[7,-54],[0,-54],[-6,-59]],skin);
+  rect(-11,-65,5,7,'#d79269');rect(-10,-64,3,3,'#f8cb8e');
+  rect(1,-69,10,2,'#ffd99d');rect(1,-65,4,2,old?hair:ink);rect(10,-65,3,2,ink);
+  rect(3,-62,2,2,ink);rect(11,-62,2,2,ink);rect(7,-60,3,1,'#b76d57');
+  rect(5,-57,5,1,'#973f3b');
+  if(monk||role==='elder'){
+    sevenOval(0,-71,12,8,skin);rect(-5,-77,10,2,'#ffda9f');
+    if(monk)for(let i=0;i<3;i++)rect(-3+i*4,-74,2,2,'#b97458');
+  }else{
+    rect(-12,-76,24,7,hair);rect(-13,-72,6,10,hair);
+    if(cap){
+      rect(-14,-81,28,9,ink);rect(-11,-87,22,8,shade);rect(-15,-76,31,3,gold);
+      rect(-25,-79,14,4,ink);rect(13,-79,13,4,ink);rect(0,-84,6,7,gold);
+    }else if(role==='queen'){
+      for(let i=-2;i<=2;i++){
+        rect(i*7-2,-92+Math.abs(i)*3,4,15,gold);
+        sevenOval(i*7,-92+Math.abs(i)*3,4,4,'#f5db87');
+        rect(i*7-1,-94+Math.abs(i)*3,3,3,'#cf5f56');
+      }
+      rect(-16,-81,32,5,gold);rect(-15,-77,2,23,gold);rect(-16,-56,4,5,'#fff3d6');
+    }else{
+      for(const dx of child?[-10,9]:[0]){
+        sevenOval(dx,-81,7,7,hair);
+        rect(dx-8,-79,16,3,role==='lao'?'#70b8ac':'#c75744');
+      }
+      if(role==='lao'){rect(-17,-81,34,2,gold);rect(-6,-92,12,9,shade);rect(-2,-91,4,6,gold);}
+    }
+  }
+  if(old||cap){
+    const beard=old?'#cedecc':ink;
+    poly([[-6,-60],[3,-55],[12,-58],[11,-48],[7,-39],[-1,-46]],beard);
+    poly([[-2,-56],[6,-53],[10,-56],[9,-45],[5,-38],[2,-45]],hair);
+    if(old)poly([[2,-48],[9,-49],[11,-34],[5+Math.sin(t*2)*2,-27],[6,-37]],hair);
+  }
+  if(role==='lao'){
+    rect(18,-64,3,54,'#683e33');rect(17,-60,5,7,gold);
+    poly([[19,-62],[29,-59],[36,-47],[38,-26],[32,-35],[30,-27],[27,-42]],'#fbefcf');
+    poly([[23,-57],[30,-52],[34,-37],[29,-45]],'#99b4a5');
+  }else if(child){
+    sevenAt(16,-35,1,1,.48*Math.sin(t*6));
+    rect(-1,-25,3,29,'#693237');
+    poly([[-9,-32],[10,-32],[14,-23],[8,-12],[-8,-12],[-14,-23]],'#ebce84');
+    for(const i of [-1,0,1])poly([[0,-12],[i*9-1,-29],[i*9+1,-29]],'#b3844e');
+    ctx.restore();
+  }else if(cap)rect(14,-52,5,18,'#f0e6c6');
+  ctx.restore();
+}
+function sevenBuddha(x,y,s=1,gesture=false){
+  const gold='#f8bf58',skin='#ffce88',shade='#ce7947',ink='#402d38';
+  glow(x,y-108*s,159*s,'#ffdfa375');
+  sevenAt(x,y,s);
+  // Aureole, chased rim and the small, turning spokes of the dharma wheel.
+  sevenOval(0,-106,84,87,'#ffe49360');
+  sevenOval(0,-106,76,78,'#ffefac');
+  sevenOval(0,-106,73,75,'#d7954c');
+  sevenOval(0,-106,71,73,'#fada80');
+  sevenOval(0,-106,62,64,'#fff2b6');
+  for(let i=0;i<36;i++){
+    sevenAt(0,-106,1,1,i*Math.PI/18+t*.027);
+    poly([[-2,-66],[0,-72],[2,-66],[0,-60]],i%3?'#e9ad53':'#fff9d1');
+    rect(-.7,-60,1.4,15,'#edb05673');ctx.restore();
+  }
+  // Overlapping folded knees and a maroon kasaya edged in woven gold.
+  poly([[-65,-29],[-60,-43],[-40,-54],[-36,-94],[-25,-105],[22,-105],[37,-96],[44,-53],[60,-45],[65,-29],[49,-17],[-44,-17]],'#672f39');
+  poly([[-56,-34],[-36,-55],[-33,-92],[-20,-101],[20,-101],[34,-93],[41,-49],[57,-40],[49,-27],[-41,-21]],'#c14e32');
+  poly([[-23,-102],[8,-103],[20,-90],[6,-58],[-24,-46],[-32,-72]],'#ef8b32');
+  poly([[-26,-88],[-13,-74],[7,-65],[-2,-62],[-26,-78]],'#ffcf63');
+  poly([[-28,-59],[4,-76],[22,-104],[29,-101],[12,-71],[-13,-55]],'#ffd67c');
+  for(let i=0;i<4;i++)poly([[-32,-54+i*4],[6,-66+i*4],[30,-92+i*6],[16,-70+i*5],[9,-64+i*4]],'#93343a');
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[0,-31],[32,-49],[53,-46],[59,-34],[48,-26],[13,-22]],'#e2772e');
+    poly([[3,-29],[36,-40],[55,-42],[44,-37],[12,-27]],'#ffd36d');
+    ctx.restore();
+  }
+  rect(-12,-116,24,20,shade);
+  for(const side of [-1,1]){
+    sevenOval(side*23,-124,6,13,shade);sevenOval(side*23,-124,4,11,skin);
+    rect(side*23-2,-130,3,8,'#cf8252');
+  }
+  poly([[-24,-139],[-18,-152],[16,-152],[24,-139],[20,-113],[9,-102],[-9,-102],[-20,-113]],shade);
+  poly([[-21,-140],[0,-148],[20,-139],[17,-114],[8,-105],[-7,-105],[-17,-113]],skin);
+  rect(-14,-139,25,4,'#ffdc9b');rect(-2,-135,4,4,'#fff4c3');
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[3,-127],[10,-131],[16,-130],[17,-128],[10,-129]],ink);
+    poly([[4,-122],[11,-123],[16,-125],[13,-122],[8,-121]],ink);
+    rect(10,-119,6,2,'#ed9d60');ctx.restore();
+  }
+  poly([[1,-126],[3,-117],[-2,-117],[0,-119]],'#de8e53');
+  poly([[-7,-114],[0,-112],[7,-114],[3,-111],[-3,-111]],'#a94839');
+  for(let j=0;j<5;j++){
+    const n=[2,3,6,7,7][j];
+    for(let i=0;i<n;i++){
+      const dx=(i-(n-1)/2)*7,dy=-167+j*6+(j===4?Math.abs(dx)*.22:0);
+      sevenOval(dx,dy,4.9,5,'#232339');rect(dx-2,dy-3,4,2,'#545479');rect(dx,dy,2,2,'#373652');
+    }
+  }
+  // Left hand in the lap, right hand turns outward for the wager.
+  poly([[30,-87],[21,-59],[4,-53],[11,-42],[34,-49],[40,-60]],'#942f34');
+  poly([[32,-75],[27,-55],[8,-49],[11,-46],[31,-51]],gold);
+  poly([[11,-53],[-5,-52],[-14,-48],[1,-45],[14,-47]],skin);
+  sevenAt(-27,-58,1,1,(gesture?-1.28:-.14)+.04*Math.sin(t*2));
+  rect(-9,-19,18,25,'#b43e32');rect(-9,-17,18,4,gold);rect(-6,-33,13,17,skin);
+  for(let i=0;i<4;i++)rect(-6+i*3,-43+Math.abs(i-2)*2,2.7,12,skin);
+  rect(6,-28,4,9,skin);ctx.restore();
+  for(let j=0;j<2;j++){
+    for(let i=-4;i<=4;i++){
+      sevenAt(i*14,-10+j*7,1,1,i*.20);
+      poly([[-11,-3],[-9,-14],[0,-23],[9,-14],[11,-4],[0,5]],j?'#aa4146':'#cc6355');
+      poly([[-8,-6],[0,-20],[7,-7],[0,2]],j?'#e98363':'#ffb979');
+      poly([[-4,-8],[0,-18],[0,-4]],'#ffe399');ctx.restore();
+    }
+  }
+  rect(-63,-3,126,5,'#813934');rect(-59,-4,118,3,gold);
+  ctx.restore();
+}
+function sevenEmperor(x,y,s=2.1){
+  contactShadow(x,y,74*s);
+  sevenAt(x,y,s);
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[0,-69],[19,-71],[33,-86],[39,-75],[32,-41],[47,-39],[43,0],[0,0]],'#783537');
+    poly([[27,-64],[33,-80],[36,-73],[30,-46],[28,-15],[24,-16]],'#efad50');
+    rect(39,-32,6,33,'#ca833d');rect(38,-35,9,5,'#ffe18a');
+    ctx.restore();
+  }
+  drawJadeEmperor(0,0);
+  rect(-46,0,92,4,'#f3bc68');rect(-51,4,102,4,'#853e33');ctx.restore();
+}
+function sevenDoor(){
+  const x=842;
+  sevenAt(x,430);
+  for(const [d,color] of [[0,'#301f32'],[6,'#bb7844'],[10,'#623641'],[16,'#f1ba68'],[19,'#302438']]){
+    poly([[-63+d,0],[-63+d,-122+d],[-41+d,-151+d],[41-d,-151+d],[63-d,-122+d],[63-d,0]],color);
+  }
+  rect(-39,-106,78,106,lightGradient(0,-106,0,0,[[0,'#609cb6'],[.8,'#fff3cd'],[1,'#db915c']]));
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    rect(23,-121,19,119,'#6b3436');rect(24,-118,3,108,'#d89753');
+    for(let i=0;i<5;i++)rect(32,-90+i*15,4,4,'#f3c475');
+    ctx.restore();
+  }
+  rect(-61,-4,122,6,'#f7ce87');ctx.restore();
+}
+function sevenFurnace(){
+  const phase=seventhPhase,leaping=phase==='furnaceLeap',kick=phase==='bricks';
+  const age=kick?t-seventhAt:0,escape=phase==='furnaceExit'||phase==='doorCross';
+  const u=leaping?seventhExit.elapsed/1.12:0,inside=phase==='furnaceWalk'||phase==='execution'||leaping;
+  const tipped=escape?1:heavenEase((age-.22)/.66);
+  const rush=escape?1:heavenEase((age-1.15)/.55);
+  const tumble=escape?1:heavenEase((age-1.74)/.65);
+  const pull=escape?1:kick?1:leaping?heavenEase(u/.55):phase==='kick'?1:0;
+  const zoom=1.47-.47*pull;
+  ctx.save();ctx.translate(480,444);ctx.scale(zoom,zoom);ctx.translate(-544+64*pull,-430);
+  sevenHall('furnace');
+  for(const x of [261,713]){
+    rect(x-49,257,98,119,'#321f2b');
+    for(let i=0;i<3;i++){
+      for(let j=0;j<4;j++){
+        const ox=x-34+j*23,oy=293+i*36;
+        const clay=['#548184','#ad7044','#ae4937'][(j+i)%3];
+        sevenOval(ox,oy-10,8,10,clay);rect(ox-5,oy-22,10,6,clay);
+        rect(ox-6,oy-24,12,3,'#ffc671');rect(ox-2,oy-13,4,6,'#eaa954');
+      }
+      rect(x-45,293+i*36,90,4,'#a66542');
+    }
+  }
+  sevenDoor();
+  if(escape)drawBodhiLabel('出宫 →',842,263);
+  const panic=Math.sin(tumble*Math.PI);
+  sevenPortrait(370-92*tipped,422,1.05,1,'keeper',-.34*tipped);
+  sevenPortrait(415-72*tipped,428,.77,1,'child',-.22*tipped);
+  const laoX=715-30*rush+34*tumble;
+  contactShadow(laoX,430,60);
+  sevenPortrait(laoX,430-120*panic-8*tumble,1.27,-1,'lao',.17*rush-1.48*tumble-1.6*panic);
+  const fx=548-99*tipped,fy=413-64*tipped;
+  if(tipped)contactShadow(fx-61,430,203);
+  sevenAt(fx,fy,1,1,-1.49*tipped);
+  ctx.translate(-548,-413);
+  const cutaway=inside&&u<.45;
+  if(cutaway){
+    poly([[472,367],[491,315],[605,315],[624,367],[603,397],[493,397]],'#481e29');
+    glow(525,369,97,'#ff761d');
+    for(let i=0;i<11;i++){
+      const x=489+i*11;
+      drawNezhaFlameTongue(x,394,11+i%3*4,(x>541?19:55)+Math.sin(i*5+t*10)*10,i);
+    }
+  }
+  drawFurnace(cutaway,seventhOpened,true);
+  for(const d of [-1,1]){
+    sevenAt(548,350,1,d);
+    poly([[61,-23],[78,-41],[92,-40],[97,-29],[87,-6],[77,-5],[89,-29],[80,-31],[65,-10]],'#794633');
+    poly([[63,-22],[78,-40],[94,-40],[90,-35],[80,-36],[65,-17]],'#ffce7b');
+    for(let i=0;i<3;i++)rect(41,-7+i*6,i===1?13:9,3,'#f9bd66');
+    ctx.restore();
+  }
+  if(cutaway){
+    for(let i=0;i<7;i++){
+      const xx=490+i*8;
+      drawNezhaFlameTongue(xx,392,10+(i%3)*3,48+(i*19)%33+Math.sin(t*8+i)*10,i*3);
+    }
+    // Bright bronze lip and broken trigrams around the viewing window.
+    for(const dx of [-1,1]){
+      sevenAt(548,354,1,dx);
+      for(let j=0;j<3;j++){
+        rect(65,2+j*5,13,2,'#ffdb8d');
+        if(j!==1)rect(70,2+j*5,3,2,'#793638');
+      }
+      ctx.restore();
+    }
+    rect(493,312,110,3,'#ffd481');rect(488,316,120,2,'#a56038');
+  }
+  if(!cutaway){
+    sevenDisc(548,355,26,'#d29a51');sevenDisc(548,355,22,'#582d35');
+    for(let i=0;i<8;i++){
+      sevenAt(548,355,1,1,i*Math.PI/4);
+      for(let j=0;j<3;j++){
+        rect(-5,-20+j*3,10,1.5,'#ffcd70');
+        if(i&(1<<j))rect(-1,-20+j*3,2,1.5,'#582d35');
+      }
+      ctx.restore();
+    }
+    sevenDisc(548,355,8,'#ffb356');sevenOval(546,353,3,4,'#562d38');
+  }else if(!seventhOpened){
+    for(let i=0;i<4;i++){
+      const xx=551+(i*11+t*27)%48, yy=339+i*6+Math.sin(t*4+i)*3;
+      rect(xx,yy,24,1.5,'#9ffff5');rect(xx+24,yy-3,3,4,'#e8fff0');
+    }
+  }
+  ctx.restore();
+  if(kick||escape){
+    for(let i=0;i<6;i++){
+      const f=escape?1:heavenEase((age-.3-i*.09)/.78);
+      if(!f)continue;
+      const bx=478-f*(65+i*29),by=365+f*65-Math.sin(f*Math.PI)*(30+i*9);
+      glow(bx,by,19,'#ff7628b5');rect(bx,by-8,17,8,'#9d4737');rect(bx,by-8,16,3,'#ffa949');
+    }
+  }
+  const push=Math.sin(Math.PI*heavenEase(age/.55));
+  if(kick&&age>1.15){
+    drawBodhiLabel(age<2.57?'老君上前一抓，反被大圣摔了个倒栽葱。':'悟空从耳中掣出金箍棒，迎风一晃！',480,170);
+  }
+  if(kick&&age>2.5&&age<=3.1){
+    const length=heavenEase((age-2.5)/.6)*63;
+    sevenAt(671,408,1,1,-.55);
+    drawStaffShaft(-length*.55,length);
+    ctx.restore();
+    glow(670,407,48,'#fff2af87');
+  }
+  const walk=phase==='doorCross'||Math.abs(player.vx)>2;
+  const x=kick?player.x+12+(657-player.x-12)*heavenEase(age/.16)-push*34:player.x+12;
+  const y=player.y+34-(inside?37*(1-heavenEase(u/.45)):0)-push*20;
+  if(!inside)contactShadow(x,431,40);
+  ctx.save();
+  if(phase==='doorCross')ctx.globalAlpha*=1-heavenEase((seventhExit.elapsed-.32)/.30);
+  const face=kick?(rush>.2?1:-1):player.face;
+  sevenMonkey(x,y,face,1,-push*.3,escape||age>3.1,walk&&!inside||walk&&phase==='furnaceWalk',leaping?1:0);
+  if(push>.1){
+    poly([[x+4,y-14],[x-4,y-18],[x-30*push,y-11],[x-32*push,y-5],[x-6,y-8]],'#a05731');
+    rect(x-36*push,y-15,9,13,'#ffdc7c');
+  }
+  if(['eyes','open'].includes(seventhShot)||leaping||kick&&age>2.4){
+    glow(x+face*6,y-27,22,'#ff961cbc');
+    rect(x+face*6-6,y-28,13,1.5,'#ffea77');
+  }
+  ctx.restore();
+  if(cutaway&&u<.35){
+    rect(487,393,121,5,'#cf7b3d');rect(490,395,115,2,'#ffe29a');
+    for(let i=0;i<6;i++)drawNezhaFlameTongue(488+i*21,396,10,11+i%3*4,i);
+  }
+  if(phase==='furnaceWalk'&&!seventhOpened&&mode==='play')drawBodhiLabel('巽 · 风',587,293);
+  if(phase==='kick')drawBodhiLabel('← 丹炉',552,239);
+  if(seventhShot==='wind'||seventhShot==='eyes')for(let i=0;i<11;i++){
+    const q=(t*.46+i*.23)%1;
+    sevenOval(551+Math.sin(q*6+i)*23,381-q*73,12+q*13,6,'#fef6e323');
+  }
+  sevenMotes(445,255,195,154,48,'#ffca5e',.39);
+  ctx.restore();
+}
+function sevenExecution(){
+  sevenSkyline();sevenFloor(375);
+  sevenColumn(480,141,426,39);
+  for(const d of [-1,1]){
+    sevenAt(480+d*156,417,2.05,-d);
+    drawHeavenOfficer(0,0,d<0?'flame':'thunder',1,true,1,1.3+.35*Math.sin(t*6));
+    ctx.restore();
+  }
+  sevenMonkey(480,427,1,2.2);
+  for(let i=0;i<3;i++){rect(438,386+i*8,85,6,'#6c4434');rect(438,386+i*8,85,2,'#dda966');}
+  const age=t-seventhShotAt;
+  for(let i=0;i<10;i++)drawNezhaFlameTongue(390+i*20,432,18,36+24*Math.sin(i+t*6),i);
+  if(age%1.4<.29){
+    poly([[518,0],[450,182],[490,173],[471,293],[533,149],[483,159],[546,0]],'#efffff');
+    glow(480,302,108,'#c6f8ffbf');
+  }
+}
+function sevenAudience(){
+  sevenHall('court');
+  sevenEmperor(492,384);
+  sevenPortrait(280,429,1.62,1,seventhShot==='order'?'envoy':'general');
+  sevenPortrait(696,433,1.65,-1,seventhShot==='order'?'general':'lao');
+  for(const d of [-1,1]){
+    sevenAt(488+d*356,390,1.9,-d);drawHeavenOfficer(0,0,'thunder',1,false);ctx.restore();
+  }
+}
+function sevenTemple(){
+  const age=t-seventhShotAt,travel=seventhShot==='journey';
+  drawSeventhSky(['#636da6','#f9cda4','#f9dcaa'],travel?-age*58:0);
+  for(const d of [-1,1]){
+    sevenTower(480+d*342,344,1.04,3,true);
+    sevenTower(480+d*211,350,.6,2,true);
+  }
+  sevenCloudBank(0,355);
+  if(travel){
+    sevenTower(480,349,1.35,2);
+    const x=198+135*heavenEase(age/3);
+    for(let i=0;i<2;i++){
+      const y=423-i*32+6*Math.sin(t*2+i);
+      sevenCloud(x-i*144,y,.74,'#ffe9bb','#fffbe2');
+      sevenPortrait(x-i*144,y,1.24,1,i?'envoy':'general');
+    }
+    return;
+  }
+  sevenFloor(389);
+  rect(301,368,358,27,'#99493b');rect(293,362,374,9,'#ffdf85');rect(289,388,382,5,'#d59954');
+  sevenBuddha(480,363,1.08);
+  sevenPortrait(331,389,1.14,1,'ananda');sevenPortrait(624,389,1.17,-1,'kasyapa');
+  sevenPortrait(218,450,1.43,1,'envoy',.21);sevenPortrait(732,450,1.44,-1,'general',.21);
+}
+function sevenFeast(){
+  sevenHall('feast');
+  const gift=['peaches','gifts','alarm','writ'].includes(seventhShot);
+  const welcome=seventhShot==='welcome';
+  if(!welcome){
+    for(const d of [-1,1])for(let i=0;i<2;i++){
+      const x=480+d*(273+117*i),y=374+i*26;
+      sevenPortrait(x,y,1.14,-d,(d>0?['keeper','general']:['envoy','lao'])[i]);
+      rect(x-47,y-14,94,9,'#71393a');rect(x-47,y-14,94,3,'#ffca6a');
+      for(const j of [-1,1]){rect(x+j*37,y-6,6,23,'#773b39');peach(x+j*23,y-20);}
+      rect(x-5,y-26,10,11,'#eec688');
+    }
+  }
+  sevenEmperor(351,384,1.85);
+  sevenBuddha(607,386,.99);
+  if(welcome){
+    for(const d of [-1,1])sevenPortrait(480+d*313,421,1.46,-d,d<0?'general':'envoy');
+    return;
+  }
+  rect(271,418,419,12,'#70353a');rect(271,418,419,3,'#ffda79');
+  for(const x of [296,665]){
+    rect(x,430,14,32,'#713039');rect(x-8,457,30,5,'#ba7240');
+  }
+  for(let i=0;i<7;i++){
+    const x=311+i*55;
+    if(i%2)peach(x,410);else{rect(x-6,403,12,13,'#f1ba60');rect(x-7,401,14,3,'#fff5c6');}
+    rect(x-15,415,30,3,'#fff1cf');
+  }
+  if(gift){
+    const report=['alarm','writ'].includes(seventhShot);
+    const x=431-113*(1-heavenEase((t-seventhShotAt)/.88));
+    sevenPortrait(x,472,1.36,1,report?'envoy':seventhShot==='peaches'?'queen':'elder',report?.16:0);
+    if(!report){
+      rect(x+14,425,60,5,'#ebad4c');for(let i=0;i<3;i++)peach(x+24+i*18,419);
+    }else if(seventhShot==='writ'){
+      sevenPortrait(743,455,1.25,-1,'ananda');
+      rect(700,389,14,28,'#fff5b1');rect(704,392,5,21,'#cf7544');
+    }
+  }
+  sevenMotes(0,0,960,403,41,'#ffecb1',-.084);
+}
+function drawLingguan(boss,x){
+  const age=t-(boss.whipAt??-Infinity),casting=!!seventhStrike&&seventhStrike.pattern!=='ring';
+  const windup=heavenEase(age/.31)-heavenEase((age-.31)/.17);
+  const swing=heavenEase((age-.31)/.17)-heavenEase((age-.49)/.47);
+  const cast=casting?Math.min(heavenEase((t-seventhStrike.at)/.35),heavenEase((seventhStrike.impacts.at(-1).at+.55-t)/.55)):0;
+  const gait=Math.sin(boss.walkPhase)*boss.walkAmount;
+  sevenAt(x,boss.y,1,boss.dir);
+  const red='#bf4536',gold='#eda94e',light='#ffe09a',ink='#252039';
+  for(const d of [-1,1]){
+    const foot=d*(13+8*gait+4*swing),lift=Math.max(0,d*gait)*7;
+    poly([[d*10-7,-34],[d*10+7,-34],[foot+7,-6-lift],[foot-6,-6-lift]],ink);
+    rect(foot-6,-16-lift,13,8,'#555372');rect(foot-6,-10-lift,13,3,gold);
+    rect(foot-7,-6-lift,18,6,ink);rect(foot-6,-2-lift,17,2,gold);
+  }
+  ctx.translate(0,-29-Math.abs(gait)*2+windup*3);
+  ctx.rotate(-windup*.23+swing*.35-cast*.13);
+  const flutter=Math.sin(t*6)*6;
+  poly([[-13,-38],[-47,-36],[-65,-18+flutter],[-47,-22+flutter],[-63,6+flutter],[-19,15],[0,-18]],'#7b263c');
+  poly([[-16,-29],[-44,-29],[-53,-19+flutter],[-25,-23],[-48,5+flutter],[-16,-4]],red);
+  poly([[-27,13],[-22,-10],[-23,-36],[-11,-44],[11,-44],[24,-32],[19,-9],[26,11],[5,18]],ink);
+  for(let row=0;row<5;row++){
+    for(let i=-2;i<=2;i++){
+      const xx=i*8-3,yy=-26+row*8+2-Math.abs(i);
+      rect(xx,yy,7,7,row%2?'#753c42':'#854039');
+      rect(xx,yy+4,7,2,gold);rect(xx+2,yy+1,3,2,light);
+    }
+  }
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[2,-33],[22,-44],[37,-39],[31,-34],[36,-31],[27,-21],[15,-24]],'#723641');
+    poly([[6,-34],[21,-42],[34,-39],[26,-33],[32,-31],[24,-25],[15,-29]],gold);
+    poly([[17,-34],[27,-38],[23,-31]],red);
+    rect(13,-31,5,2,light);
+    ctx.restore();
+  }
+  sevenDisc(0,-25,12,gold);sevenDisc(0,-25,9,'#a84336');
+  poly([[0,-34],[6,-25],[0,-16],[-6,-25]],light);
+  rect(-21,-8,43,6,'#712c35');rect(-22,-7,45,2,gold);rect(-6,-10,14,9,'#efac50');rect(-3,-8,8,5,'#5daaa4');
+  // Vermilion face, third eye, winged coronet and a jointed gold whip.
+  poly([[-15,-62],[11,-65],[18,-54],[14,-41],[4,-33],[-12,-40]],'#8c2834');
+  rect(-8,-61,23,17,'#d0573a');rect(4,-55,11,9,'#e97b47');
+  poly([[-11,-53],[-5,-51],[6,-48],[16,-51],[12,-42],[16,-38],[1,-29],[-7,-38],[-14,-35]],ink);
+  for(const d of [-1,1]){
+    sevenAt(5,-53,1,d);
+    poly([[1,1],[10,-4],[8,1],[3,2]],'#fff3c9');rect(4,-1,2,3,ink);
+    poly([[0,-1],[8,-7],[15,-8],[10,-5],[0,1]],ink);
+    ctx.restore();
+  }
+  rect(3,-62,5,6,gold);rect(5,-60,2,4,ink);
+  poly([[-17,-59],[-25,-71],[-15,-69],[-12,-77],[-4,-73],[0,-85],[8,-73],[14,-77],[15,-68],[23,-70],[17,-60]],gold);
+  rect(-16,-65,33,4,'#8a3934');rect(-14,-65,27,2,light);
+  poly([[-5,-69],[0,-78],[7,-69],[1,-64]],'#226c76');
+  poly([[0,-81],[-7,-89],[-23,-92+flutter],[-33,-87+flutter],[-18,-98+flutter],[-3,-93],[4,-80]],red);
+  sevenAt(18,-30,1,1,-.44*windup-.75*swing-1.1*cast);
+  rect(-5,-3,13,24,ink);rect(-3,-1,9,15,red);rect(-5,12,14,5,gold);
+  ctx.translate(4,18);ctx.rotate(.48-1.68*windup+1.72*swing+.9*cast);
+  rect(-3,-58,6,70,'#764034');
+  for(let i=0;i<8;i++){
+    const w=2+i*.33,y=-61+i*6;
+    rect(-w,y,2*w,5,gold);rect(-w,y,w,4,light);rect(-w,y+4,2*w,1,'#b06536');
+  }
+  rect(-7,-12,14,4,light);rect(-4,-4,8,8,'#ed9b69');rect(-4,10,8,4,gold);
+  if(cast>.1||windup>.2)glow(0,-57,27,'#fff599cc');
+  ctx.restore();ctx.restore();
+}
+function sevenAspect(x,y,s,face){
+  sevenAt(x,y,s,face);
+  for(let i=-1;i<=1;i++){
+    const a=t*(t-swingAt<.34?14:4.3)+i*Math.PI/3;
+    sevenAt(0,-17,1,1,a);
+    rect(-4,-26,8,52,'#a74e36');rect(-3,-24,6,48,'#f5c76e');
+    drawStaffShaft(-51,102);
+    for(const d of [-1,1]){
+      rect(-5,21*d-3,10,7,'#bd7443');rect(-4,21*d-2,7,4,'#ffe5a6');
+      rect(-3,46*d,10,2,'#ffe576a1');
+    }
+    ctx.restore();
+  }
+  // Only the heads are repeated, all six arms pivot around one torso.
+  for(const d of [-1,1]){
+    ctx.save();ctx.beginPath();ctx.rect(16*d-16,-53,32,34);ctx.clip();
+    monkey(16*d,-36,d,false,.79,false,true);ctx.restore();
+  }
+  monkey(0,-38,1,false,1,false,true);
+  ctx.restore();
+}
+function sevenGenerals(cx,y){
+  for(let rank=2;rank>=0;rank--)for(const d of [-1,1]){
+    for(let j=0;j<6;j++){
+      const x=cx+d*(125+j*55+rank*15+Math.sin(t*2+j)*4);
+      const yy=y-rank*54+Math.sin(t*1.7+j+rank)*5;
+      sevenCloud(x,yy,.3,'#bfd6de','#fff6d5');
+      sevenAt(x,yy,1-rank*.1,-d);
+      drawHeavenOfficer(0,0,['thunder','keeper','ice'][rank],1,true,.86,.2+Math.sin(t*2+j)*.34);
+      ctx.restore();
+    }
   }
 }
 function drawSeventhCourtScenery(c){
-  drawSeventhSky(['#6bafca','#badbdc','#f4dfb5'],c);
-  for(let i=0;i<8;i++){
-    const x=i*213-c*.38-97,y=297+i%3*24;
-    rect(x-35,y-47,70,60,'#9aaeb3');
-    drawBodhiRoof(x,y-46,51,23);
-    rect(x-9,y-28,18,35,'#748e9b');
-    poly([[x-55,y+14],[x+59,y+14],[x+40,y+23],[x-37,y+23]],'#c4cdbe');
+  sevenSkyline(c);
+  sevenCloudBank(c,496,true);
+  const x=1733-c;
+  if(x<1370){
+    sevenTower(x,397,2.06,1);
+    rect(x-216,383,432,47,'#957673');
+    for(let i=0;i<6;i++){
+      rect(x-218-8*i,384+i*8,436+16*i,4,'#f9dfb4');
+      rect(x-218-8*i,388+i*8,436+16*i,4,'#ad8172');
+    }
+    drawBodhiLabel('通 明 殿',x,246);
   }
   for(const floor of seventhCourt){
     const l=floor.x-c,r=l+floor.w,y=floor.y;
     if(r<0||l>W)continue;
-    poly([[l,y],[r,y],[r-8,y+16],[r-28,y+37],[l+26,y+37],[l+7,y+20]],'#708a98');
-    rect(l,y,floor.w,13,'#e7d6b2');
-    rect(l+5,y+2,floor.w-10,2,'#fff2cf');
-    for(let x=14;x<floor.w-10;x+=52){
-      rect(l+x,y+13,2,14,'#5e778c');
-      rect(l+x+5,y+20,29,3,'#a6b4ac');
+    for(const d of [-1,1]){
+      const px=d===1?l+17:r-17;
+      rect(px-6,y-34,12,35,'#b99479');rect(px-5,y-34,5,35,'#f5dcaf');
+      rect(px-10,y-32,20,5,'#a5775b');sevenDisc(px,y-38,7,'#f1ba62');
     }
-  }
-}
-function drawSeventhPeakScenery(){
-  drawSeventhSky(['#7caea9','#c5d9ad','#f3e8bb']);
-  for(let i=0;i<7;i++){
-    const x=i*174-92,y=267+(i*47)%90;
-    poly([[x-66,467],[x+44,y+18],[x+77,y],[x+110,y+27],[x+219,467]],i%2?'#769a79':'#8ead89');
-    poly([[x+77,y],[x+109,y+27],[x+219,467],[x+142,459],[x+94,y+112]],i%2?'#547e69':'#719780');
-  }
-  rect(0,466,W,H-466,'#365e48');
-  for(let i=0;i<42;i++){
-    const x=i*24,y=473+(i*17)%53,h=24+i%6*7;
-    rect(x-2,y-h/2,4,h/2,'#605245');
-    for(let tier=0;tier<3;tier++){
-      const crown=y-h+tier*8,wide=7+tier*4;
-      poly([[x-wide,crown+13],[x-4,crown+3],[x,crown],[x+4,crown+2],[x+wide,crown+13]],tier===0?'#83a26d':tier===1?'#5b895b':'#406e51');
+    poly([[l,y],[r,y],[r-10,y+31],[r-42,y+52],[l+42,y+52],[l+10,y+30]],'#426271');
+    rect(l,y,floor.w,14,'#f5dfb1');rect(l,y+1,floor.w,3,'#fffce1');
+    rect(l+4,y+14,floor.w-8,5,'#b48255');rect(l+12,y+31,floor.w-24,3,'#deb073');
+    for(let xx=l+22;xx<r-20;xx+=36){
+      rect(xx,y+4,2,10,'#c49975');
+      poly([[xx-9,y+24],[xx,y+19],[xx+9,y+24],[xx,y+30]],'#d59959');
+      rect(xx-2,y+23,5,3,'#ffedb0');
     }
+    for(let xx=l+56;xx<r-34;xx+=90)sevenCloud(xx,y+53,.52,'#c6dce2','#ffedc1');
   }
-}
-function drawSeventhFurnaceInterior(){
-  drawFurnace(true,seventhOpened);
-  for(let i=0;i<13;i++){
-    const x=465+i*14, height=20+12*Math.sin(i*2+t*8)+i%4*8;
-    drawNezhaFlameTongue(x,416,23,height,i+1);
-  }
-}
-function drawSeventhLaoJun(){
-  const x=737;
-  poly([[x-25,429],[x-14,377],[x+13,377],[x+27,429]],'#a9bac6');
-  poly([[x-18,427],[x-7,379],[x+2,381],[x+14,427]],'#e4ded0');
-  rect(x-10,356,21,23,'#dcb68e');
-  rect(x-14,350,28,8,'#68738b');
-  rect(x-7,344,14,7,'#8293a2');
-  rect(x-8,365,4,2,'#483e46');
-  poly([[x-12,372],[x+10,372],[x+5,389],[x-5,384]],'#ebe4d8');
-  drawBodhiLabel('太上老君',x,332);
-  monkey(800,401,-1,false,.85);
-}
-function drawLingguan(boss,x){
-  ctx.save();
-  ctx.translate(x,boss.y);
-  ctx.scale(boss.dir,1);
-  const gait=Math.sin(boss.walkPhase)*boss.walkAmount*9;
-  const casting=!!seventhStrike;
-  const sash=4*Math.sin(t*7);
-  const ink='#392b38', red='#a94242', gold='#e8ba66';
-  poly([[-17,-64],[-39,-50],[-45,-15+sash],[-17,-24],[1,-54]],'#91384c');
-  for(const side of [-1,1]){
-    const stride=side*gait, foot=side*12+stride;
-    poly([[side*10-7,-28],[side*10+7,-28],[foot+8,-5],[foot-6,-5]],'#3c4653');
-    rect(foot-6,-8,17,8,ink);rect(foot-5,-8,12,2,gold);
-  }
-  poly([[-24,-19],[-20,-58],[-10,-69],[11,-69],[21,-56],[23,-19]],ink);
-  poly([[-19,-25],[-16,-55],[-8,-62],[12,-62],[17,-54],[18,-25]],red);
-  poly([[-17,-56],[0,-64],[17,-56],[12,-39],[0,-34],[-12,-39]],gold);
-  poly([[-10,-53],[0,-57],[10,-53],[7,-44],[0,-41],[-7,-44]],'#ac4f42');
-  rect(-21,-30,42,4,'#d9a661');
-  for(const side of [-1,1]){
-    poly([[side*12,-61],[side*24,-65],[side*32,-53],[side*19,-48]],red);
-    rect(side*23-4,-61,8,2,gold);
-  }
-  poly([[-13,-84],[10,-84],[14,-73],[7,-65],[-6,-65],[-13,-72]],'#c47759');
-  rect(2,-77,8,2,'#3c2735');rect(6,-75,3,3,'#fff1b4');
-  poly([[-6,-67],[11,-69],[6,-57],[0,-62]],'#3e2c35');
-  poly([[-15,-83],[-13,-94],[-5,-100],[9,-99],[16,-88],[16,-83]],ink);
-  rect(-15,-86,31,4,gold);rect(-3,-97,6,12,'#eec97d');
-  poly([[-2,-99],[3,-113],[13,-117],[10,-106],[4,-98]],'#d6554e');
-  const handY=casting?-69:boss.strikeAt?-62:-39;
-  poly([[15,-56],[24,-57],[30,handY],[26,handY+7],[17,-43]],red);
-  ctx.save();ctx.translate(29,handY);ctx.rotate(casting?-.41:boss.strikeAt?.93:.24);
-  rect(-3,-58,6,71,'#725248');rect(-4,-61,8,9,gold);
-  for(let y=-51;y<=-15;y+=7)rect(-3,y,6,2,'#ecd28f');
-  rect(-4,8,8,4,gold);
-  ctx.restore();
-  rect(25,handY,8,7,'#d48b68');
-  ctx.restore();
 }
 function drawSeventhBattle(){
   drawSeventhCourtScenery(cam);
-  drawSouthHeavenGate(1950-cam,430);
-  for(const [x,y] of [[270,430],[555,405],[865,376],[1210,410],[1570,430]]){
-    rect(x-cam-3,y-66,6,66,'#a98665');
-    drawBodhiLantern(x-cam,y-71);
-  }
-  if(seventhEnemies.slice(0,-1).some(enemy=>enemy.hp>0)){
-    rect(1554-cam,337,9,93,'#8c654f');
-    drawBodhiLabel('天兵守关',1558-cam,318);
-  }
-  const boss=seventhEnemies.at(-1);
-  if(seventhRingAt!==null){
-    for(let i=0;i<36;i++){
-      const row=Math.floor(i/12), col=i%12;
-      const x=1325+col*62+(row%2)*18-cam, y=364-row*36;
-      ctx.save();ctx.globalAlpha=.72-row*.15;
-      drawHeavenOfficer(x,y,'thunder',col<6?1:-1,false,.65);
-      ctx.restore();
-    }
-    drawBodhiLabel('雷府三十六将',1710-cam,200);
+  const boss=seventhEnemies.at(-1),ring=seventhRingAt!==null;
+  if(ring)sevenGenerals(500,354);
+  if(!boss.engaged&&seventhEnemies.slice(0,-1).some(guard=>guard.hp>0)){
+    for(let i=0;i<4;i++)rect(1554-cam+i*4,322+i*7,2,108-i*7,'#fee29699');
+    drawBodhiLabel('守军未退',1558-cam,311);
   }
   for(const enemy of seventhEnemies){
     if(enemy.hp<=0)continue;
@@ -9745,11 +10446,13 @@ function drawSeventhBattle(){
       drawBossAura(x,385,70,'#f6ae5c66',t);
       contactShadow(x,430,70);
       drawLingguan(enemy,x);
-      const barY=enemy.y-130;
-      drawBodhiLabel('小首领 · 王灵官',x,barY-10);
-      rect(x-51,barY,102,6,'#4d3335');
-      rect(x-51,barY,102*enemy.hp/enemy.maxHp,6,'#da7758');
-      drawBodhiLabel(Math.ceil(enemy.hp)+' / '+enemy.maxHp,x,barY+18);
+      if(!ring&&x>-30&&x<W+30){
+        const bx=Math.max(90,Math.min(W-90,x)),by=enemy.y-145;
+        rect(bx-79,by-20,158,28,'#271f30ed');rect(bx-78,by-20,156,1,'#ffc078');
+        ctx.save();ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffe6aa';
+        ctx.fillText('小首领 · 王灵官  '+healthText(enemy.hp)+'/250',bx,by-4);ctx.restore();
+        rect(bx-74,by,148,4,'#634143');rect(bx-74,by,148*enemy.hp/250,4,'#fd6949');
+      }
     }else drawFifthGuard(enemy,cam);
   }
   drawHeavenGuardSpells(cam);
@@ -9759,11 +10462,15 @@ function drawSeventhBattle(){
       if(left>0){
         rect(x-42,425,84,3,color);
         if(seventhStrike.pattern==='swords'){
-          const y=30+395*heavenEase((.35-left)/.35);
+          const y=142+283*heavenEase((.38-left)/.38);
           glow(x,y,36,color);
           poly([[x-5,y-48],[x+5,y-48],[x+4,y-14],[x,y],[x-4,y-14]],color);
+          poly([[x-4,y-47],[x,y-42],[x,y-4],[x-3,y-18]],'#fff9dc');
+          poly([[x-17,y-53],[x-9,y-51],[x+9,y-51],[x+17,y-53],[x+10,y-45],[x-10,y-45]],'#84502e');
           rect(x-13,y-49,26,4,'#ebc882');
-          rect(x-2,y-59,4,12,'#594350');
+          rect(x-2,y-66,4,16,'#594350');rect(x-4,y-69,8,5,'#f4bd5e');
+          rect(x-3,y-51,6,7,color);
+          sevenMotes(x-19,y-66,37,70,11,color,.95);
         }
       }else if(left>-.5){
         glow(x,409,65,color);
@@ -9782,16 +10489,10 @@ function drawSeventhBattle(){
     }
   }
   if(transformedForm)drawTransformation(cam);
+  else if(ring)sevenAspect(player.x+12-cam,player.y+34,powerUpActive()?1.7:1.1,player.face);
   else{
-    if(seventhRingAt!==null){
-      const x=player.x+12-cam,y=player.y;
-      for(const side of [-1,1]){
-        ctx.save();ctx.globalAlpha=.78;
-        drawSeventhWukong(x+side*22,y+34,-side,side*(.18+Math.sin(t*10)*.11));
-        ctx.restore();
-      }
-    }
-    drawPlayerMonkey(player.x-cam,player.y,player.face,Math.abs(player.vx)>0,1,true,true);
+    if(player.ground)contactShadow(player.x+12-cam,player.y+34,35);
+    drawPlayerMonkey(player.x+12-cam,player.y,player.face,Math.abs(player.vx)>0,1,false,true);
     drawStaff(cam);
   }
   if(seventhBurn)drawNezhaFlameTongue(player.x+12-cam,player.y+33,34,45,1);
@@ -9800,262 +10501,294 @@ function drawSeventhBattle(){
     const x=player.x+12-cam;
     for(let i=0;i<3;i++)poly([[x-21,player.y+17+i*5],[x+21,player.y+10+i*5],[x+21,player.y+15+i*5],[x-21,player.y+22+i*5]],'#76ab59');
   }
+  drawParticles(cam);
 }
-function drawSeventhFeast(){
-  drawSeventhHall('feast');
-  poly([[385,402],[570,402],[758,540],[196,540]],'#a76367');
-  poly([[392,404],[565,404],[740,540],[219,540]],'#ca8a83');
-  glow(480,175,240,'#ffe2a57c');
-  for(const x of [52,200,760,908]){
-    rect(x-9,92,18,333,'#774756');rect(x-6,92,4,333,'#bb786e');
-    drawBodhiLantern(x+35,142);
+function sevenInk(x,y,size,n){
+  ctx.save();ctx.font='bold '+size+'px "Kaiti SC", KaiTi, serif';
+  ctx.textAlign='center';ctx.fillStyle='#552a32';
+  [...'齐天大圣到此一游'].slice(0,n).forEach((char,i)=>ctx.fillText(char,x,y+i*size*1.18));
+  ctx.restore();
+}
+function sevenPalm(x,y,s=1,writing=false){
+  sevenAt(x,y,s);
+  const flesh='#eaa07d',ink='#a9594a';
+  poly([[-78,0],[-101,-41],[-133,-72],[-128,-92],[-112,-98],[-66,-67],[-62,-149],[50,-142],[84,-103],[82,-37],[61,0],[46,68],[-56,68]],ink);
+  poly([[-75,0],[-96,-43],[-127,-73],[-124,-88],[-111,-91],[-61,-57],[-56,-141],[43,-137],[79,-98],[79,-42],[55,2],[42,67],[-50,67]],flesh);
+  for(let i=0;i<4;i++){
+    const xx=-60+36*i, yy=[-218,-254,-227,-184][i];
+    sevenOval(xx+16,yy,18,21,ink);rect(xx-2,yy,36,-yy-92,ink);
+    sevenOval(xx+16,yy+3,15,20,flesh);
+    sevenBand(xx+1,yy,30,-yy-87,['#ffcd9e','#f8b48b','#e89975','#d17a62']);
+    rect(xx+5,yy-8,4,23,'#ffe2b96b');
+    for(const k of [31,57])rect(xx+5,yy+k,18,1,'#af58434a');
   }
+  for(const row of [0,1])poly([[-62,-58+row*22],[-21,-78+row*22],[58,-83+row*22],[2,-77+row*22]],'#bf624863');
+  if(writing)sevenInk(-8,-243,15,8);
+  ctx.restore();
+}
+function sevenAudienceOutside(){
+  const shot=seventhShot,age=t-seventhShotAt;
+  sevenSkyline();sevenFloor(411);
+  const fighting=shot==='ring'||shot==='truce';
+  if(fighting){
+    const release=shot==='ring'?0:heavenEase(age/1.3);
+    ctx.save();ctx.globalAlpha*=1-.85*release;sevenGenerals(465,357);ctx.restore();
+    if(shot==='truce')sevenBuddha(711,410-33*(1-release),1.05);
+    sevenAspect(465-178*release,434,1.72,1);
+    return;
+  }
+  const hand=['palm','onPalm','print','escape','return'].includes(shot);
+  if(['print','escape'].includes(shot)){
+    glow(475,305,268,'#fff7bf');
+    sevenPalm(487,456,1.13,true);
+    sevenMonkey(456,375,1,1.12);
+    sevenBuddha(778,417,1.09);
+    return;
+  }
+  sevenPortrait(885,398,1.16,-1,'ananda');
+  sevenPortrait(hand?172:551,401,1.22,1,'kasyapa');
+  sevenBuddha(715,411,1.16,hand);
+  if(hand){
+    const up=shot==='palm'?heavenEase(age/.86):1;
+    const hx=451+80*(1-up);
+    sevenAt(hx,358+55*(1-up),1);
+    poly([[-96,-7],[-72,-16],[-3,-13],[43,-35],[67,-27],[103,-15],[181,-15],[185,30],[75,23],[27,32],[-64,14]],'#ac5544');
+    poly([[-94,-6],[-74,-13],[-2,-10],[46,-31],[67,-23],[100,-10],[181,-11],[181,25],[75,18],[27,26],[-60,10]],'#fab882');
+    rect(-67,-5,70,4,'#ffe3a6');rect(-60,3,74,2,'#e59068');
+    ctx.restore();
+  }
+  const jump=shot==='onPalm'?heavenEase(age/.86):shot==='return'?1:0;
+  sevenMonkey(273+172*jump,434-94*jump-105*Math.sin(jump*Math.PI),1,1.82-.68*jump,0,jump===0);
+}
+function sevenFlight(){
+  const age=t-seventhFlipAt,dash=heavenEase((age-.31)/.43),spin=heavenEase(age/.31);
+  const returning=seventhPhase==='back',face=returning?-1:1;
+  const offset=PALM_DISTANCE-seventhX;
+  const pillars=seventhPhase==='pillars';
+  const destination=heavenEase(1-offset/620);
+  drawSeventhSky(['#326e9d','#8ad8da','#fff1bf'],seventhX);
+  for(let i=0;i<18;i++){
+    const x=((i*171-seventhX*.42-t*8)%1487+1487)%1487-216;
+    sevenCloud(x,302+i*61%255,.7+i%4*.31,'#cce4e9','#fff4cd');
+  }
+  if(offset<1100){
+    const xs=[204,347,505,655,797];
+    for(let i=0;i<5;i++){
+      const x=xs[i]+offset*.89,w=[94,86,112,84,73][i];
+      if(x>W+80)continue;
+      sevenBand(x-w/2,0,w,540,['#a5514d','#cd6e60','#faa679','#ffc197','#f8aa86','#e18675','#ad655f']);
+      rect(x-w*.22,0,3,540,'#ffeac64d');
+      for(let j=0;j<3;j++){
+        const yy=60+167*j+i%2*48;
+        poly([[x-w*.43,yy],[x-5,yy+7],[x+w*.47,yy-5],[x+7,yy+10]],'#aa58463b');
+        rect(x-23,yy+14,26,2,'#fff2ca40');
+      }
+    }
+    const written=returning||seventhShot==='mark';
+    if(written||seventhShot==='write'){
+      const n=written?8:Math.min(8,1+Math.floor((t-seventhShotAt)*5.6));
+      sevenInk(505+offset*.89,188,23,n);
+    }
+    for(let i=0;i<6;i++)sevenCloud(140+i*156,468+i%2*20,1.15,'#96d3c9','#def8d1');
+    sevenMotes(165,60,701,399,45,'#f1ffd9',.14);
+  }
+  if(seventhX<400){
+    const x=693-seventhX*1.48;
+    sevenBuddha(x,381,1.03,true);
+    sevenCloud(x,401,1.25,'#fff4cf','#fffbdc');
+  }
+  const kick=Math.sin(dash*Math.PI);
+  const mark=seventhShot==='mark'?heavenEase((t-seventhShotAt)/1.15):0;
+  const brush=seventhShot==='write'||seventhShot==='brush';
+  const x=361+69*destination-173*mark+51*kick*face;
+  const write=seventhShot==='write'?heavenEase((t-seventhShotAt)/1.4):0;
+  const y=seventhY-Math.sin(spin*Math.PI)*65-kick*28+(brush?-70+158*write:mark*129);
+  if(kick>.01)for(let i=0;i<34;i++){
+    const dx=face*((i*59+age*600)%470);
+    rect(x-dx,y-90+i*67%147,face*-kick*(22+i%7*14),i%3+1,'#fff7dba6');
+  }
+  sevenCloud(x,y+9,.54,'#ffcd73','#fff7ca');
+  sevenMonkey(x,y,mark>.6?-1:face,1.32,face*(spin*Math.PI*2+kick*.7),false,false,1);
+  if(brush){
+    sevenAt(x+20,y-22,1,1,.74);
+    rect(-2,-47,5,61,'#74382c');rect(0,-46,2,55,'#eca34c');rect(-3,-48,7,7,'#ead077');
+    poly([[-4,-48],[1,-65],[5,-49]],'#32202c');ctx.restore();
+  }
+  if(mode==='play'){
+    const ready=age>=1.05;
+    sevenAt(x+face*(78+7*Math.sin(t*5)),y-26,1,face);
+    poly([[-18,-10],[1,-10],[1,-21],[27,0],[1,21],[1,10],[-18,10]],'#315564');
+    poly([[-15,-6],[5,-6],[5,-13],[21,0],[5,13],[5,6],[-15,6]],ready?'#ffdc75':'#bed2cf');
+    ctx.restore();
+    for(let i=0;i<6;i++)rect(x-34+i*12,y+33,9,4,(returning?offset:seventhX)>=Math.min(PALM_DISTANCE,(i+1)*570)?'#ffca52':'#466681');
+  }
+  sevenCloudBank(seventhX,531,true);
+}
+function sevenPine(x,y,s){
+  sevenAt(x,y,s);
+  poly([[-6,0],[1,-29],[-5,-56],[1,-86],[5,-57],[9,-26],[4,0]],'#3d3630');
+  for(let i=0;i<5;i++){
+    const xx=(i%2?1:-1)*(23-i*4)+Math.sin(t*1.6+x)*1.6,yy=-34-i*13;
+    poly([[2,yy+19],[xx-6,yy],[xx+3,yy],[5,yy+11]],'#423830');
+    for(let j=-1;j<=1;j++){
+      sevenOval(xx+j*10,yy+Math.abs(j)*4,15,7,'#193f39');
+      sevenOval(xx+j*10,yy-4+Math.abs(j)*4,14,5,'#427349');
+      rect(xx+j*10-7,yy-9+Math.abs(j)*4,11,2,'#98af5d');
+    }
+  }
+  ctx.restore();
+}
+function sevenValley(dusk=false){
+  drawSeventhSky(dusk?['#656481','#fa9865','#ffc885']:['#469dac','#c6e4cd','#ffdfa1']);
+  for(let tier=0;tier<3;tier++){
+    for(let i=-1;i<8;i++){
+      const x=i*175+tier*59,y=182+tier*63+Math.sin(i*7.8+tier)*61;
+      poly([[x-118,495],[x-49,y+48],[x-31,y+41],[x-11,y],[x+14,y-3],[x+25,y+49],[x+46,y+73],[x+126,495]],['#7caeaa','#538d81','#315f54'][tier]);
+      poly([[x-11,y],[x+12,y],[x-4,y+30],[x-18,y+92],[x-34,y+100],[x-49,y+163],[x-43,y+49]],'#c9df925a');
+    }
+    if(tier<2)for(let j=0;j<8;j++)sevenCloud(139*j,282+tier*77+18*Math.sin(j*2+t),1.02,'#cce1bc47','#f8f1be53');
+  }
+  rect(0,453,W,87,lightGradient(0,453,0,540,[[0,'#759646'],[1,'#173d36']]));
+  for(let i=0;i<23;i++)sevenPine(i*44,468,.59+i*7%11*.086);
+  for(let i=0;i<84;i++)rect(i*79%953,476+i*43%64,9+i%5,2,i%2?'#96ac566e':'#25452d');
+}
+function sevenPeaks(shift){
+  sevenAt(480,469+shift);
+  // Five connected fingers of rock. The broken strata share a single skirt.
+  poly([[-400,0],[-225,-126],[0,-171],[251,-118],[417,0]],'#23473e');
+  for(const i of [-2,2,-1,1,0]){
+    const h=[201,282,364,308,226][i+2],x=i*137;
+    sevenAt(x,0,1,i%2?1:-1);
+    poly([[-148,0],[-76,-h*.39],[-54,-h+54],[-26,-h+12],[12,-h],[43,-h+21],[51,-h+73],[72,-h+99],[83,-86],[155,0]],'#23463c');
+    poly([[-144,0],[-74,-h*.39],[-52,-h+54],[-24,-h+12],[13,-h],[21,-h+25],[7,-h+95],[-17,-h+106],[-33,-66],[-56,-48],[-69,-5]],'#597859');
+    poly([[-47,-h+59],[-30,-h+25],[10,-h+6],[-2,-h+37],[-23,-h+66],[-40,-h+129]],'#a4ac6d');
+    poly([[8,-h+104],[36,-h+38],[38,-h+96],[61,-h+120],[63,-72],[33,-15]],'#386459');
+    for(let k=0;k<11;k++){
+      const xx=(k*23)%78-40, yy=-h+54+k*13;
+      poly([[xx,yy],[xx+6,yy-7],[xx-9,yy+57]],k%2?'#244a3fa8':'#bed68068');
+    }
+    for(let k=0;k<18;k++){
+      const xx=(k*37)%99-50, yy=-h+Math.abs(xx)*.64+(k%4===0?76:k%4===1?112:0);
+      sevenOval(xx,yy,21,11,k%2?'#3e7547':'#355e37');
+      sevenOval(xx,yy-6,17,7,k%3?'#82a343':'#5d8d45');
+      rect(xx-8,yy-13,14,3,'#c5c65c');
+    }
+    sevenPine(31,-h+16,.5);
+    ctx.restore();
+  }
+  for(let i=0;i<23;i++){
+    const x=i*33-370,h=34+(i*43)%60;
+    poly([[x-36,0],[x-18,-h+13],[x+5,-h],[x+35,-h+27],[x+53,2]],'#234039');
+    poly([[x-35,-2],[x-18,-h+13],[x+5,-h],[x+31,-h+27],[x-4,-h+18]],'#608049');
+  }
+  ctx.restore();
+}
+function sevenMountain(){
+  const fall=seventhPhase==='fall',seal=seventhPhase==='seal';
+  const age=fall?t-seventhAt:7;
+  if(age<1.25){
+    sevenSkyline();sevenTower(480,462,1.84,1);
+    const u=heavenEase(age/1.25);
+    sevenBuddha(738,376,1.06,true);
+    sevenMonkey(469-u*157,325-121*Math.sin(u*Math.PI)+110*u,-1,1.4,-u*5);
+    sevenAt(585-u*273,282+45*u,1,1,-u*3.1);
+    sevenPalm(0,0,.84);ctx.restore();
+    rect(0,0,W,H,'rgba(255,242,184,'+heavenEase((age-1)/.25)+')');
+    return;
+  }
+  sevenValley(seventhShot==='alone'||seventhPhase==='complete');
+  const u=heavenEase((age-1.25)/2),landed=age>=3.25;
+  if(!landed)sevenMonkey(323+157*u,95+365*u,1,1.44,-.85+u*.5);
+  const lift=-495*(1-u);
+  if(u<.6){
+    ctx.save();ctx.globalAlpha=1-heavenEase((u-.28)/.32);
+    sevenAt(480,lift+190,1,1,Math.PI);sevenPalm(0,0,1.18);ctx.restore();
+  }
+  ctx.save();ctx.globalAlpha=heavenEase((u-.2)/.38);sevenPeaks(lift);ctx.restore();
+  for(const side of [-1,1]){
+    sevenPine(480+side*390,512,1.96);sevenPine(480+side*319,496,1.12);
+  }
+  if(landed){
+    const rise=heavenEase((age-3.58)/1.07);
+    sevenOval(480,463,65,16,'#152c29');
+    ctx.save();ctx.beginPath();ctx.rect(431,396,98,73);ctx.clip();
+    monkey(475,468-39*rise,1,false,1.73,false,true);
+    ctx.restore();
+    for(const side of [-1,1]){
+      const xx=480+side*32;
+      sevenOval(xx,469,10,6,'#c78442');
+      for(let j=0;j<3;j++)rect(xx-8+j*6,469,4,6,'#f1bd76');
+    }
+    for(let i=0;i<66;i++){
+      const dust=age-3.25;
+      if(dust>.95)break;
+      const px=480+Math.cos(i*2.4)*(84+i*6)*dust;
+      const py=475-Math.sin(i*2.4)**2*95*Math.sin(dust*3);
+      sevenOval(px,py,15*(1-dust),9*(1-dust),'#efd09986');
+    }
+  }
+  if(!fall){
+    const p=seal?heavenEase((t-seventhAt)/1.68):1;
+    if(seal){
+      const ax=850-290*p,ay=60+136*p;
+      sevenCloud(ax,ay,.69,'#f9d485','#fff3c2');sevenPortrait(ax,ay,.97,-1,'ananda',.22);
+    }
+    const y=31+129*p;
+    glow(480,y+47,82,'#fff399c9');
+    rect(459,y-12,42,118,'#555641');rect(464,y-8,32,110,'#ae7234');rect(466,y-6,28,106,'#fff4b7');
+    ctx.save();ctx.fillStyle='#954621';ctx.font='bold 15px serif';ctx.textAlign='center';
+    [...'唵嘛呢叭咪吽'].forEach((ch,i)=>ctx.fillText(ch,480,y+12+i*16));ctx.restore();
+    if(seventhShot==='watch'){
+      sevenPortrait(322,488,1.21,1,'earth');
+      for(let i=0;i<5;i++){
+        sevenAt(i<2?167+i*63:538+i*58,472-i%2*11,1.36,i<2?1:-1);
+        drawHeavenOfficer(0,0,['wood','ice','flame','thunder','keeper'][i],1,false);ctx.restore();
+      }
+    }
+    const leaf=((t-seventhShotAt)*.26)%1;
+    sevenAt(501+48*Math.sin(leaf*6),280+184*leaf,1,1,leaf*9);
+    poly([[-9,0],[-4,-4],[8,-1],[2,4]],'#ffd360');ctx.restore();
+  }
+  if(fall&&age>1.7&&age<4.9)drawBodhiLabel('西天门外 · 金木水火土，五指化作五行山',480,55);
+  if(age<1.65)rect(0,0,W,H,'rgba(255,242,184,'+(1-heavenEase((age-1.25)/.4))+')');
+}
+function sevenFireMountain(){
+  const age=t-seventhAt,heat=heavenEase((age-1.65)/1.25);
+  sevenValley();
+  poly([[82,476],[230,375],[344,336],[472,197],[514,201],[618,318],[735,362],[922,476]],'#43674a');
+  poly([[82,476],[344,336],[472,197],[530,316],[358,399],[342,476]],'#76944e');
+  ctx.save();ctx.globalAlpha=heat;
+  rect(0,0,W,H,'#c5432e72');
+  poly([[82,476],[230,375],[344,336],[472,197],[514,201],[618,318],[735,362],[922,476]],'#713637');
+  glow(465,370,428,'#fc652cbd');
+  for(let i=0;i<57;i++){
+    const x=156+i*97%695,y=251+Math.abs(x-497)*.49+(i*59)%96;
+    drawNezhaFlameTongue(x,Math.min(472,y),28+i*23%61,(46+i*71%147)*heat,i);
+  }
+  sevenMotes(106,40,768,410,118,'#ffc364',.36);
+  ctx.restore();
   for(let i=0;i<7;i++){
-    const x=95+i*128;
-    if(i===3)continue;
-    poly([[x-27,392],[x-15,323],[x+15,323],[x+27,392]],['#7c819e','#b87986','#739789'][i%3]);
-    rect(x-9,303,18,22,'#dcb48e');rect(x-12,298,24,8,'#59446a');
-    rect(x-39,371,78,10,'#c2926b');
-    for(let j=0;j<3;j++){rect(x-24+j*19,365,13,4,'#ead4a8');rect(x-21+j*19,360,7,6,'#e49283');}
+    const u=Math.min(1,Math.max(0,(age-i*.08)/1.65));
+    const x=410+i*31,y=-50+u*u*(320+Math.abs(x-496)*.4);
+    if(u>=1)continue;
+    glow(x,y,34,'#ff632c');
+    sevenAt(x,y,1,1,u*8+i);rect(-14,-7,28,14,'#ff8738');rect(-12,-5,23,6,'#ffe99d');ctx.restore();
   }
-  rect(345,374,270,14,'#e9ba7d');
-  rect(355,388,12,44,'#956b56');rect(593,388,12,44,'#956b56');
-  drawSeventhBuddha(549,398);
-  poly([[371,395],[381,337],[412,337],[427,395]],'#ad6557');
-  rect(385,311,23,28,'#e1b991');rect(379,304,35,9,'#56405f');rect(378,302,37,3,'#efc784');
-  rect(345,383,270,6,'#b88363');
-  rect(442,368,24,6,'#e6c2a2');rect(448,362,12,7,'#e8897e');
-  drawBodhiLabel('安天大会',480,109);
-  for(let i=0;i<38;i++){
-    const x=(i*137+t*(9+i%4))%W,y=138+(i*31)%296;
-    rect(x,y,2,2,'#ffe4b08a');
-  }
+  drawBodhiLabel('第六十回 · 炉砖余火落下凡间，化成火焰山',480,94);
 }
 function drawChapterSeven(){
-  const shot=seventhPhase==='intro'?'intro-'+(secondDialogueLine<2?0:secondDialogueLine<4?1:2):
-    seventhPhase==='bricks'&&t-seventhAt>=2?'fireMountain':seventhPhase;
-  if(shot!==seventhShotKey){seventhShotKey=shot;seventhShotAt=t;}
-  drawSeventhScene();
-  const fade=1-heavenEase((t-seventhShotAt)/.27);
-  if(fade>0&&!['furnaceLeap','kick','doorCross','out','back','pillars','complete'].includes(shot)){
-    ctx.save();ctx.globalAlpha*=fade*.40;
-    rect(0,0,W,H,shot==='fireMountain'?'#ffd69b':'#24344a');
-    ctx.restore();
+  if(seventhPhase==='embers')sevenFireMountain();
+  else if(seventhShot==='execution')sevenExecution();
+  else if(['report','order'].includes(seventhShot))sevenAudience();
+  else if(seventhPhase==='execution'||seventhRooms.includes(seventhPhase))sevenFurnace();
+  else if(seventhPhase==='battle')drawSeventhBattle();
+  else if(['journey','temple'].includes(seventhShot))sevenTemple();
+  else if(['intro','reveal'].includes(seventhPhase))sevenAudienceOutside();
+  else if(seventhPhase==='feast')sevenFeast();
+  else if(['fall','seal','epilogue','complete'].includes(seventhPhase))sevenMountain();
+  else sevenFlight();
+  if(seventhShot){
+    const fade=1-heavenEase((t-seventhShotAt)/.25);
+    if(fade>0)rect(0,0,W,H,'rgba(25,31,53,'+fade*.33+')');
   }
-}
-function drawSeventhScene(){
-  if(seventhPhase==='execution'){
-    drawSeventhCourtScenery(0);
-    rect(462,233,37,198,'#61788c');rect(468,232,8,197,'#a9bac4');
-    drawSeventhWukong(480,430,1);
-    for(const y of [399,407,415])rect(465,y,31,3,'#9d754e');
-    drawHeavenOfficer(356,430,'sword',1,true);
-    drawHeavenOfficer(604,430,'thunder',-1,true);
-    glow(480,402,56,'#fbe6a56a');
-    drawBodhiLabel('斩妖台 · 金刚之身',481,209);
-    return;
-  }
-  if(seventhPhase==='battle'){drawSeventhBattle();return;}
-  if(['furnaceWalk','furnaceLeap','kick','bricks','furnaceExit','doorCross'].includes(seventhPhase)){
-    const age=seventhPhase==='bricks'?t-seventhAt:0;
-    if(age<2){
-      drawSeventhHall('furnace');
-      drawSeventhLaoJun();
-      if(seventhPhase==='furnaceExit'||seventhPhase==='doorCross'){
-        ctx.save();ctx.translate(548,415);ctx.rotate(1.18);ctx.translate(-548,-413);drawFurnace();ctx.restore();
-        drawFifthDoor(840,430,'兜率宫出口',true);
-      }
-      if(seventhPhase==='bricks'){
-        const tip=heavenEase(age/.75), slide=heavenEase((age-.65)/1.05);
-        ctx.save();ctx.translate(548-slide*162,413+slide*183);ctx.rotate(-tip*1.30-slide*.6);
-        ctx.translate(-548,-413);drawFurnace(false,true);ctx.restore();
-        const kick=Math.sin(Math.PI*heavenEase(age/.55));
-        drawSeventhWukong(player.x+12-kick*20,430-kick*15,-1,-kick*.30);
-        if(kick>.15)poly([[player.x+1,411],[player.x-28,404],[player.x-33,412],[player.x-3,419]],'#dfae57');
-      }else{
-        if(seventhPhase==='kick')drawFurnace(false,true);
-        if(['furnaceWalk','furnaceLeap'].includes(seventhPhase))drawSeventhFurnaceInterior();
-        ctx.save();
-        if(seventhPhase==='doorCross')ctx.globalAlpha*=1-heavenEase((seventhExit.elapsed-.32)/.30);
-        drawSeventhWukong(player.x+12,player.y+34,player.face);
-        ctx.restore();
-        if(seventhPhase==='furnaceWalk'){
-          rect(451,413,193,5,'#e2a16c88');
-          rect(451,419,193,11,'#7c4844');
-        }
-      }
-    }else{
-      drawSeventhPeakScenery();
-      const heat=heavenEase((age-3.15)/.95);
-      poly([[11,470],[76,334],[110,310],[138,315],[211,470]],'#756352');
-      poly([[101,314],[110,309],[138,315],[124,325]],'#af634c');
-      if(heat>0){
-        glow(122,318,74,'#ff865980');
-        for(let j=0;j<6;j++)drawNezhaFlameTongue(100+j*8,322,23,heat*(38+j%3*19),j);
-      }
-      poly([[145,472],[242,365],[318,339],[385,263],[450,288],[523,211],[594,252],[677,332],[787,388],[858,472]],heat>.52?'#68594c':'#4c7551');
-      poly([[145,472],[385,263],[449,288],[523,211],[497,312],[413,344],[361,446]],heat>.52?'#88705a':'#82a06c');
-      poly([[523,211],[594,252],[677,332],[787,388],[858,472],[664,447],[565,319]],heat>.52?'#584638':'#3a6047');
-      if(heat>0){
-        glow(517,344,265,'#ff6d397d');
-        for(let i=0;i<39;i++){
-          const x=248+(i*71)%507;
-          const y=286+Math.abs(x-532)*.52+(i*29)%95;
-          const height=heat*(38+(i*19)%105+Math.sin(t*8+i)*14);
-          drawNezhaFlameTongue(x,y,36+i%6*9,height,i);
-        }
-        for(let i=0;i<55;i++){
-          const x=255+(i*79)%510+Math.sin(i+t)*21,y=425-(i*19+t*(37+i%7))%235;
-          rect(x,y,2+i%4,2,'#ffc578');
-        }
-      }
-      for(let i=0;i<10;i++){
-        const x=435+i*19, landing=251+Math.abs(x-523)*.62+(i%3)*18;
-        const flight=Math.max(0,Math.min(1,(age-2-i*.065)/1.15));
-        const y=-48+(landing+48)*flight**2;
-        if(flight<1)glow(x,y,28,'#ff784a8c');
-        rect(x,y,14,8,flight<1?'#ffc06e':'#d77348');
-        rect(x+1,y+5,12,3,'#b84e36');
-      }
-      drawBodhiLabel(heat>.5?'火焰山':'炉砖坠入凡间',530,160);
-    }
-    return;
-  }
-  if(seventhPhase==='intro'){
-    if([2,3].includes(secondDialogueLine)){
-      drawSeventhHall('mount');
-      glow(512,184,223,'#fff1bba8');
-      for(const x of [350,655]){
-        rect(x-12,186,24,247,'#b39479');
-        rect(x-8,186,6,245,'#e1c59c');
-        drawBodhiLantern(x,231);
-      }
-      drawBodhiRoof(502,179,195,70);
-      drawSeventhBuddha(506,412);
-      drawHeavenOfficer(268,432,'sword',1,false);
-      drawBodhiLabel('西天 · 灵山',480,88);
-    }else if(secondDialogueLine<2){
-      drawSeventhCourtScenery(0);
-      drawSouthHeavenGate(705,430);
-      drawHeavenOfficer(515,430,'thunder',-1,false);
-      drawSeventhWukong(300,430,1);
-    }else{
-      drawSeventhHall('court');
-      if(secondDialogueLine>=4)drawSeventhBuddha(713,381);
-      drawSeventhWukong(394,430,1);
-    }
-    return;
-  }
-  if(seventhPhase==='feast'){drawSeventhFeast();return;}
-  if(seventhPhase==='reveal'){
-    drawSeventhSky(['#75b6d9','#c8e4e6','#fce8bf']);
-    drawSeventhStoneFloor(435,{top:'#e6d3ad',bottom:'#aa9390',joint:'#927f8066'});
-    drawSeventhBuddha(735,402);
-    // Reveal the palm from the player's viewpoint only after the Buddha asks him to look.
-    if(secondDialogueLine>=1){
-      const ink='#aa6a61', flesh='#db9a83', highlight='#edb79c';
-      poly([[480,423],[439,381],[417,335],[434,320],[475,356],[479,267],[492,251],[509,257],[518,330],
-        [524,220],[537,203],[553,208],[558,323],[567,246],[579,233],[595,240],[592,345],
-        [607,293],[625,287],[635,304],[617,389],[587,428]],ink);
-      poly([[486,411],[449,375],[429,336],[437,330],[485,368],[489,270],[498,262],[506,273],[520,352],
-        [534,225],[541,214],[548,222],[555,352],[576,251],[585,243],[587,264],[585,370],
-        [615,309],[624,300],[625,315],[608,383],[582,417]],flesh);
-      poly([[492,395],[510,368],[544,358],[564,367],[549,378],[519,382],[504,405]],highlight);
-      ctx.save();ctx.textAlign='center';ctx.font='9px serif';ctx.fillStyle='#673b36';
-      [...'齐天大圣到此一游'].forEach((char,index)=>ctx.fillText(char,541,231+index*10));
-      ctx.restore();
-    }
-    drawSeventhWukong(365,438,1);
-    return;
-  }
-
-  const fall=['fall','seal','complete'].includes(seventhPhase);
-  if(fall){
-    drawSeventhPeakScenery();
-    const age=seventhPhase==='fall'?t-seventhAt:4.6;
-    const fallProgress=heavenEase((age-.5)/2.3);
-    if(age<1.1){
-      ctx.save();ctx.globalAlpha=1-heavenEase(age/1.1);
-      drawSeventhBuddha(720,230);
-      ctx.restore();
-    }
-    const x=280+heavenEase(age/1.5)*203;
-    const y=230+heavenEase((age-.45)/2.35)*254;
-    for(let i=0;i<5;i++){
-      const left=335+i*60, peak=-300+(i-2)**2*24+fallProgress*548;
-      const base=peak+235;
-      if(age<.5)continue;
-      poly([[left-36,base],[left-19,peak+44],[left,peak],[left+25,peak+15],[left+46,peak+69],[left+70,base]],i%2?'#416d4d':'#52815b');
-      poly([[left-18,peak+44],[left,peak],[left+25,peak+15],[left+12,peak+27],[left-6,peak+76]],'#83a875');
-      poly([[left+29,peak+41],[left+46,peak+69],[left+70,base],[left+20,base]],'#355a46');
-    }
-      const pinned=age>=2.8;
-    if(!pinned)drawSeventhWukong(x,y,1,Math.sin(age*5)*.23);
-    else{
-      // Keep the original head proportions and hide the body behind the rock.
-      ctx.save();
-      ctx.beginPath();ctx.rect(x-24,452,48,31);ctx.clip();
-      monkey(x,462,1,false,1,true,false);
-      ctx.restore();
-      poly([[x-42,492],[x-31,476],[x-11,480],[x+13,480],[x+33,474],[x+46,491]],'#486a4c');
-    }
-    for(let i=0;i<30;i++){
-      const dust=Math.max(0,age-2.8);
-      if(dust>0&&dust<1.1)rect(485+Math.cos(i*2.4)*(24+i*3)*dust,474-Math.sin(i*2.4)**2*55*dust,5,3,'#ceb88a');
-    }
-    if(seventhPhase!=='fall'){
-      const descent=seventhPhase==='complete'?1:heavenEase((t-seventhAt)/1.15);
-      const sealY=-52+295*descent;
-      glow(470,sealY+26,56,'#fff0a983');
-      rect(455,sealY,30,50,'#b98146');
-      rect(458,sealY+3,24,44,'#ffe5a2');
-      for(let row=0;row<3;row++)rect(466,sealY+9+row*11,8,2,'#875039');
-    }
-    return;
-  }
-  drawSeventhSky(['#65a5cf','#b9deeb','#fff4d4'],seventhX);
-  if(seventhX>PALM_DISTANCE-990){
-    const offset=Math.max(0,PALM_DISTANCE-seventhX)*.65;
-    for(let i=0;i<5;i++){
-      const x=495+i*83+offset;
-      rect(x,-10,57,H+20,'#bb776d');
-      rect(x+5,-10,12,H+20,'#efb49c');rect(x+42,-10,15,H+20,'#995d59');
-      for(let y=-75+i*12;y<H;y+=73){
-        rect(x,y,57,2,'#736476');rect(x+3,y+2,42,2,'#bc9eaa');
-        poly([[x+18,y+19],[x+25,y+12],[x+34,y+20],[x+26,y+28]],'#b69ba8');
-      }
-      if(i===2&&(seventhPhase==='back'||(seventhPhase==='pillars'&&secondDialogueLine>=3))){
-        ctx.save();ctx.font='bold 16px serif';ctx.textAlign='center';ctx.fillStyle='#713a37';
-        [...'齐天大圣到此一游'].slice(0,seventhPhase==='pillars'&&secondDialogueLine===3?Math.floor((t-seventhAt)*12)+1:8).forEach((char,index)=>ctx.fillText(char,x+28,185+index*22));
-        ctx.restore();
-      }
-    }
-  }
-  if(seventhX<240)drawSeventhBuddha(728,399);
-  const face=seventhPhase==='back'?-1:1;
-  const flip=Math.max(0,Math.min(1,(t-seventhFlipAt)/.31));
-  const dash=heavenEase((t-seventhFlipAt-.31)/.43);
-  const y=seventhY-Math.sin(flip*Math.PI)*64-Math.sin(dash*Math.PI)*42;
-  poly([[314,y+12],[330,y+2],[375,y+2],[390,y+12],[371,y+19],[326,y+19]],'#f7db9d');
-  drawSeventhWukong(350,y,face,flip*Math.PI*2*face);
-  if(mode==='play'){
-    ctx.save();ctx.textAlign='center';ctx.font='bold 30px system-ui';ctx.fillStyle='#fff1bd';
-    ctx.fillText(face===1?'➜':'⬅',350+face*91,y-24);
-    ctx.restore();
-  }
-}
-function drawSeventhBuddha(x,y){
-  ctx.save();ctx.translate(x,y);ctx.scale(.70,.70);ctx.translate(-x,-y);
-  glow(x,y-143,114,'#fff1ad91');
-  poly([[x-80,y],[x-49,y-117],[x+40,y-117],[x+77,y]],'#b07a4c');
-  poly([[x-65,y-5],[x-30,y-114],[x-14,y-114],[x+25,y-5]],'#e7b775');
-  poly([[x-35,y-126],[x-41,y-167],[x-25,y-194],[x+13,y-194],[x+30,y-167],[x+21,y-129],[x-3,y-110]],'#deb08a');
-  for(let row=0;row<4;row++)for(let col=0;col<5;col++){
-    rect(x-27+col*10+(row%2)*3,y-197+row*6,6,4,'#51404a');
-  }
-  rect(x-24,y-155,11,2,'#664c46');rect(x+3,y-155,11,2,'#664c46');
-  rect(x-7,y-137,13,2,'#ac745f');rect(x-5,y-148,3,7,'#bd896d');
-  poly([[x-44,y-32],[x-22,y-51],[x-5,y-37],[x+15,y-37],[x+31,y-51],[x+45,y-34],[x+25,y-23],[x-23,y-23]],'#e1b28f');
-  rect(x-44,y-9,88,5,'#ecbb78');
-  ctx.restore();
 }

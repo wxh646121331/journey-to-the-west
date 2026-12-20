@@ -274,3 +274,21 @@ html:has(.mobile-game.game-expanded) {overflow: hidden; overscroll-behavior: non
 .mobile-game #powerButton {grid-area: 1 / 2}
 
 .mobile-game #summonButton {grid-area: 1 / 1}
+
+.mobile-game #stage #dialog.seven-dialog {
+  left: 5%; right: 5%; top: 46px; padding: 8px 71px 8px 12px;
+  max-height: 44%;
+}
+.mobile-game #stage #dialog.seven-dialog .speaker {letter-spacing:1px; margin-bottom:2px}
+.mobile-game #stage #dialog.seven-dialog .line {font-size:13px;line-height:1.38}
+.mobile-game #stage #dialog.seven-dialog .mobile-next {
+  position:absolute;right:9px;bottom:9px;margin:0;padding:3px 8px
+}
+.mobile-game #touch:has(#mobileStick[hidden]) .mobile-action {grid-column:2}
+.mobile-game #stage #ending:has(#seventhAfterword) {
+  grid-template-rows:auto auto;
+  align-content:center;
+  background:linear-gradient(90deg,#10282870,#102828d1,#10282870);
+}
+.mobile-game #ending:has(#seventhAfterword) .ending-actions {background:none}
+.mobile-game #ending #seventhAfterword {margin-top:0;text-decoration:none;border:1px solid #cfad78;background:#142c29}

@@ -81,3 +81,16 @@ body.game-expanded{overflow:hidden}
 #heavenBossHud.elite-health #heavenBossName,#heavenBossHud.elite-health #heavenBossValue{display:inline;font-size:10px}
 #heavenBossHud.elite-health meter{height:6px}
 #heavenBossHud.elite-health meter::-webkit-meter-optimum-value{background:#d95554}
+
+/* The lower half of each seventh-chapter shot is reserved for the actors. */
+#stage #dialog.seven-dialog {
+  top: 4%; bottom: auto; left: 13%; right: 16%;
+  padding: 13px 23px;
+  border: 1px solid #d8af64; border-radius: 4px;
+  background: linear-gradient(105deg,#102d32fa,#15393beF);
+  box-shadow: 0 4px 18px #12192c55,inset 0 0 0 3px #203433,inset 0 0 0 4px #e4b55b38;
+}
+#stage #dialog.seven-dialog .speaker {margin:0 0 5px; color:#f5ce81; letter-spacing:2px}
+#stage #dialog.seven-dialog .line {font-size:clamp(14px,1.6vw,19px);line-height:1.62}
+#stage #dialog.seven-dialog .next {margin-top:4px; color:#b6c9af}
+#stage:has(#dialog.seven-dialog:not([hidden])) .vital {visibility:hidden}

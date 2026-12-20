@@ -99,9 +99,11 @@ function mobileCanMove() {
 function updateMobileControls() {
   const playing = !mobilePad.hidden && mobileCanMove() && !paused;
   const ready = playing && !playerFrozen() && !slamActive;
+  const palmFlight = chapter === 7 && seventhFlights.includes(seventhPhase);
+  mobileStick.hidden = palmFlight;
   mobilePad.classList.toggle('controls-inactive', !playing);
   mobileStick.classList.toggle('stick-locked', !ready);
-  if (!ready) releaseMobileStick();
+  if (!ready || palmFlight) releaseMobileStick();
   if (playing && mode === 'capture') {
     for (const id of Object.keys(mobileActions)) showMobileAction(id, ready && (id === 'mobileJump' || id === 'runButton'), id === 'mobileJump' ? '跳跃' : undefined);
   } else if (playing) {
@@ -113,25 +115,26 @@ function updateMobileControls() {
     const advanced = combat && !powerUpActive() && hasGiantStaffSkill() && !(chapter === 4 && fourthLootSequence);
     const interaction = ready ? interact(true) : undefined;
     const bindingTarget = energy >= 2 && combat && !powerUpActive() && progress.skills?.binding && staffTargets().some(enemy =>
-      enemy.hp > 0 && !enemyBound(enemy) && Math.hypot(enemy.x - player.x - 12, enemy.y - player.y - player.h) < 240);
+      enemy.hp > 0 && !enemyBound(enemy) && (chapter !== 7 || allyCanHit(enemy)) && Math.hypot(enemy.x - player.x - 12, enemy.y - player.y - player.h) < 240);
     const cloneFloor = combat && hasGiantStaffSkill() && !(chapter === 4 && fourthLootSequence) && energy >= 3 && !combatClones.some(clone => clone.hp > 0 && !clone.summoned) &&
       cloneRoute().some(floor => player.x + 12 >= floor.x && player.x + 12 <= floor.x + floor.w &&
         floor.y >= player.y + player.h - 4);
 
-    showMobileAction('runButton', ready && !transformedForm && chapter !== 7);
-    const palmFlight = chapter === 7 && ['out', 'back'].includes(seventhPhase);
-    showMobileAction('mobileJump', ready, palmFlight ? '翻筋斗' : flight ? '上升' : climbing ? '攀爬' : '跳跃');
+    const field = chapter !== 7 || seventhPhase === 'battle';
+    const canJump = chapter !== 7 || seventhPhase !== 'furnaceWalk' || seventhOpened;
+    showMobileAction('runButton', ready && !transformedForm && field);
+    showMobileAction('mobileJump', ready && canJump, palmFlight ? '翻筋斗' : flight ? '上升' : climbing ? '攀爬' : '跳跃');
     showMobileAction('flightDown', ready && (flight || climbing));
     showMobileAction('mobileInteract', !!interaction, interaction);
     const tigerAttack = ready && transformedForm?.id === 'tiger';
     showMobileAction('staffButton', tigerAttack || (combat && (stamina >= SLAM_STAMINA_COST || (player.ground && !(combo === 4 && t - swingAt < 1.02)))), tigerAttack ? '撕咬' : '挥棒');
-    showMobileAction('giantStaffButton', advanced && player.ground && energy >= 1 && stamina >= 100);
+    showMobileAction('giantStaffButton', advanced && player.ground && energy >= 1 && stamina >= 100, chapter === 7 ? '巨棍' : '巨化');
     showMobileAction('bindButton', !!bindingTarget);
     showMobileAction('cloneButton', cloneFloor && clonesAllowed());
     showMobileAction('spellButton', ready && ((transformedForm && transformedForm.id !== 'cloud') || (travel && energy >= 2)),
       transformedForm && transformedForm.id !== 'cloud' ? '解除变化' : '变化');
     showMobileAction('summonButton', combat && energy >= 7 && canSummonDemons() && !!summonFloor() && !combatClones.some(unit => unit.hp > 0 && unit.summoned));
-    showMobileAction('powerButton', !!progress.skills?.powerUp && (powerUpActive() || (ready && !transformedForm && energy >= 3)), powerUpActive() ? '解除巨化' : '巨化');
+    showMobileAction('powerButton', field && !!progress.skills?.powerUp && (powerUpActive() || (ready && !transformedForm && energy >= 3)), powerUpActive() ? '解除巨化' : '巨化');
     showMobileAction('cloudButton', ready && (transformedForm?.id === 'cloud' || (canCastTravelSpell(true) && !(chapter === 2 && region === 'hall') && !(chapter === 4 && fourthScene === 'stable') && energy >= 5)));
   }
   requestAnimationFrame(updateMobileControls);
