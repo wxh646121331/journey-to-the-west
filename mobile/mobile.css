@@ -275,13 +275,13 @@ html:has(.mobile-game.game-expanded) {overflow: hidden; overscroll-behavior: non
 
 .mobile-game #summonButton {grid-area: 1 / 1}
 
-.mobile-game #stage #dialog.seven-dialog {
+.mobile-game #stage #dialog.sky-dialog {
   left: 5%; right: 5%; top: 46px; padding: 8px 71px 8px 12px;
   max-height: 44%;
 }
-.mobile-game #stage #dialog.seven-dialog .speaker {letter-spacing:1px; margin-bottom:2px}
-.mobile-game #stage #dialog.seven-dialog .line {font-size:13px;line-height:1.38}
-.mobile-game #stage #dialog.seven-dialog .mobile-next {
+.mobile-game #stage #dialog.sky-dialog .speaker {letter-spacing:1px; margin-bottom:2px}
+.mobile-game #stage #dialog.sky-dialog .line {font-size:13px;line-height:1.38}
+.mobile-game #stage #dialog.sky-dialog .mobile-next {
   position:absolute;right:9px;bottom:9px;margin:0;padding:3px 8px
 }
 .mobile-game #touch:has(#mobileStick[hidden]) .mobile-action {grid-column:2}
