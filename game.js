@@ -1293,7 +1293,7 @@ function drawAtmosphere(){
   }
   ctx.globalAlpha=1;
 }
-function frame(now){const dt=Math.min(.032,(now-last)/1000||.016);last=now;if(!paused)t+=dt;update(dt);ctx.setTransform(SCENE_SCALE,0,0,SCENE_SCALE,0,0);ctx.imageSmoothingEnabled=false;ctx.save();applyImpactShake();const drunken=drunkenView();if(drunken)swayDrunkenView();if(['cover','story','burst'].includes(mode)||(mode==='quiz'&&!activeQuiz?.final&&!activeQuiz?.next))drawCover();else if(chapter===2)drawChapterTwo();else if(chapter===3)drawChapterThree();else if(chapter===4)drawChapterFour();else if(chapter===7)drawChapterSeven();else if(chapter>=5)drawChapterFive();else drawWorld();if(chapter===1)drawEffects();drawAtmosphere();drawNoonRain();if(!skyShot&&chapter>=3){drawStaffWaves(cam);drawCombatClones(cam);drawBoundEnemies(cam);}if(!skyShot&&chapter>=4){woodCages=woodCages.filter(cage=>t<cage.ends);drawWoodCages(cam);if(chapter===4&&t<frozenUntil)drawFrozenWukong(cam);}if(mode==='play'&&t<frostSlowUntil)drawFrostSlow(cam);if(!skyShot)drawDamageNumbers();ctx.restore();if(drunken)drawDrunkenEcho();if(t>toastUntil)$('toast').textContent='';requestAnimationFrame(frame);}requestAnimationFrame(frame);
+function frame(now){const dt=Math.min(.032,(now-last)/1000||.016);last=now;if(!paused)t+=dt;update(dt);ctx.setTransform(SCENE_SCALE,0,0,SCENE_SCALE,0,0);ctx.imageSmoothingEnabled=false;ctx.save();applyImpactShake();const drunken=drunkenView();if(drunken)swayDrunkenView();if(['cover','story','burst'].includes(mode)||(mode==='quiz'&&!activeQuiz?.final&&!activeQuiz?.next))drawCover();else if(chapter===2)drawChapterTwo();else if(chapter===3)drawChapterThree();else if(chapter===4)drawChapterFour();else if(chapter===7)drawChapterSeven();else if(chapter>=5)drawChapterFive();else drawWorld();if(chapter===1)drawEffects();drawAtmosphere();drawNoonRain();if(!skyShot&&chapter>=3){drawStaffWaves(cam);drawCombatClones(cam);drawBoundEnemies(cam);}if(!skyShot&&chapter>=4){woodCages=woodCages.filter(cage=>t<cage.ends);drawWoodCages(cam);if(chapter===4&&t<frozenUntil)drawFrozenWukong(cam);}if(mode==='play'&&t<frostSlowUntil)drawMovementSlow(cam);if(!skyShot)drawDamageNumbers();ctx.restore();if(drunken)drawDrunkenEcho();if(t>toastUntil)$('toast').textContent='';requestAnimationFrame(frame);}requestAnimationFrame(frame);
 
 let stamina=100, flightTrialDone=false;
 let chapter=1, region='cave', energy=0, learned=false, transformedUntil=0, voyageTime=0, dockWait=0;
@@ -2312,11 +2312,11 @@ function respawnPlayer(route){
   if(chapter===7){
     clearSeventhCombat();
     placePlayerOnGround(seventhCourt,seventhCourtCheckpoint);
-    cam=seventhRingAt===null?Math.max(0,Math.min(1110,player.x-345)):1110;
+    cam=seventhCamera(player.x);
     const boss=seventhEnemies.at(-1);
-    boss.next=t+1.25;boss.y=430;boss.strikeAt=0;
+    boss.next=t+1.25;boss.y=430;boss.strikeAt=0;boss.whipAt=-Infinity;
     for(const enemy of seventhEnemies){enemy.castAt=0;enemy.frost=null;enemy.strikeAt=0;}
-    if(seventhRingAt!==null)startSeventhRing();
+    if(seventhRingAt!==null)startSeventhRing(thunderDefeated());
     immuneUntil=t+1;
     return;
   }
@@ -2732,7 +2732,7 @@ function hitEnemy(demon,damage,critical=false,attacker=player,damageAlreadyBoost
   if(chapter===7&&demon.id==='seven-lingguan'&&!allyCanHit(demon)){
     if(attacker===player&&t>=seventhHintAt){
       seventhHintAt=t+1;
-      toast(seventhRingAt!==null?'王灵官仍在阵中，先挡住雷将':'先击退守门天兵，再与王灵官交手');
+      toast(seventhRingAt!==null?'王灵官仍在阵中，先击退雷兵':'先击退守门天兵，再与王灵官交手');
       noiseHit(.12,.11,3500,700);
     }
     return;
@@ -2753,15 +2753,15 @@ function hitEnemy(demon,damage,critical=false,attacker=player,damageAlreadyBoost
     if(attacker!==player)applied=Math.min(applied,Math.max(0,roundHealth(demon.hp-100)));
     else if(roundHealth(demon.hp-applied)<=100)demon.playerReachedThreshold=true;
   }
-  if(chapter===7&&demon.id==='seven-lingguan')applied=Math.min(applied,demon.hp-LINGGUAN_STALEMATE_HP);
+  if(chapter===7&&demon.id==='seven-lingguan')applied=Math.min(applied,Math.max(0,demon.hp-(demon.reinforced?LINGGUAN_STALEMATE_HP:LINGGUAN_HALF_HP)));
   if(applied<=0)return;
   demon.hp=Math.max(0,roundHealth(demon.hp-applied));
   showDamage(demon.x,demon.y-48,applied,false,critical);
   if(demon.id==='heaven-boss'&&demon.hp===0)startHeavenBossDefeat(demon);
   demon.aggro=true;
-  const facingLocked=(demon.id==='heaven-boss'&&heavenBossMove)||(chapter===6&&demon===erlangBoss&&erlangBoss.move);
+  const facingLocked=(demon.id==='seven-lingguan'&&(seventhStrike||demon.strikeAt))||(demon.id==='heaven-boss'&&heavenBossMove)||(chapter===6&&demon===erlangBoss&&erlangBoss.move);
   if(!facingLocked)demon.dir=Math.sign(player.x+12-demon.x)||demon.dir;
-  demon.strikeAt=0;
+  if(demon.id!=='seven-lingguan')demon.strikeAt=0;
   demon.readyAt=t+.34;
   scatter(demon.x,demon.y-18,damage>=30?48:20+combo*5,['#f6c575','#fcdfae','#aa6975'],85);
   playStaffContact(damage>=26,critical);
@@ -2818,7 +2818,7 @@ function updateDemons(dt,route=thirdRoutes[thirdScene],enemies=demons){
     if(invisible||fleeing){
       demon.aggro=false;
       demon.strikeAt=0;
-    }else if(Math.abs(gap)<155&&heightGap<(transformedForm?.id==='crane'?140:75)){
+    }else if(demon.reinforcement||Math.abs(gap)<155&&heightGap<(transformedForm?.id==='crane'?140:75)){
       demon.aggro=true;
     }
     if(demon.kind==='shrimp'&&demon.strikeAt&&demon.strikeAt-t<=.15){
@@ -5800,13 +5800,7 @@ function updateNezhaFire(dt){
     noiseHit(.25,.14,2900,700);
     toast('灼烧 · 每秒失去 10 点生命，持续 3 秒');
   }
-  while(nezhaBurn&&t>=nezhaBurn.next){
-    hurtPlayer(10);
-    noiseHit(.09,.095,4800,1300);
-    scatter(player.x+12,player.y+20,13,['#ffcb70','#ec7954'],65);
-    if(--nezhaBurn.ticks===0)nezhaBurn=null;
-    else nezhaBurn.next+=1;
-  }
+  nezhaBurn=tickPlayerBurn(nezhaBurn);
   for(const clone of combatClones){
     if(clone.hp<=0)continue;
     const touchingFire=clone.y>=410&&clone.y-34<432&&nezhaFlames.some(fire=>Math.abs(clone.x-fire.x)<33);
@@ -5817,6 +5811,16 @@ function updateNezhaFire(dt){
       else clone.nezhaBurn.next+=1;
     }
   }
+}
+function tickPlayerBurn(burn){
+  while(burn&&t>=burn.next){
+    hurtPlayer(10);
+    noiseHit(.09,.095,4800,1300);
+    scatter(player.x+12,player.y+20,13,['#ffcb70','#ec7954'],65);
+    if(--burn.ticks===0)return null;
+    burn.next+=1;
+  }
+  return burn;
 }
 function updateNezhaRelic(dt){
   if(activeNezhaCage){
@@ -6100,8 +6104,8 @@ function drawNezhaGroundFire(fire,c){
   }
   ctx.restore();
 }
-function drawNezhaBurn(c){
-  if(!nezhaBurn)return;
+function drawNezhaBurn(c,burn=nezhaBurn){
+  if(!burn)return;
   const x=player.x+12-c, y=player.y;
   glow(x,y+19,27,'#ff9a4c47');
   for(let i=0;i<4;i++){
@@ -7081,101 +7085,291 @@ function drawDragonKingWings(flare,phase){
     ctx.restore();
   }
 }
+// Each officer has a helm silhouette, mantle, breastplate and enamel inlay.
+// Mansions share the textile of their quarter, and wear the crest of their beast.
+const luminaryDress=[
+  ['sun','#a83724','#ed7828','#ffe69a'],['moon','#324271','#738cca','#d3f6ff'],
+  ['flame','#752136','#ce4131','#ffa54a'],['wave','#115974','#2c9bab','#adeee6'],
+  ['branch','#22443c','#509754','#cbdc79'],['blade','#6e4826','#d39b3f','#fff8ce'],
+  ['peak','#674035','#99613b','#efc383'],['eclipse','#341e46','#793062','#f388a0'],
+  ['comet','#222c4f','#4b518e','#b2b4ff']
+];
+const mansionCrests=[
+  'antler','dragon','ear','hare','fox','tiger','cat',
+  'horn','bull','bat','mouse','swallow','tusk','fang',
+  'wolf','hound','pheasant','comb','crow','ape','mane',
+  'dog','ram','gazelle','horse','deer','cobra','coil'
+];
+const quadrantDress=[
+  ['#17444b','#338b82','#89ece0'],['#202d54','#426c9f','#a8cdf9'],
+  ['#42505d','#94aab3','#fff4cc'],['#692238','#bd4532','#ffbc6c']
+];
+function officerHelm(crest,base,metal,gem,sway){
+  const ink='#182137',light='#fff1bc';
+  sevenAt(0,-52);
+  // Crest profiles are mirrored about the brow guard.
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    switch(crest){
+      case 'sun':case 'flame':case 'comb':
+        for(let j=0;j<3;j++){
+          const h=crest==='comb'?13:crest==='sun'?20:17;
+          poly([[j*4-3,-5],[j*6+sway,-h+j*3],[j*4+4,-6]],gem);
+          poly([[j*4,-4],[j*6,-h+4+j*3],[j*4+4,-5]],metal);
+        }break;
+      case 'moon':case 'bull':case 'tusk':
+        poly([[3,-4],[11,-10],[crest==='bull'?20:14,-18],[14,-7],[9,-2]],light);
+        poly([[6,-4],[15,-12],[11,-4]],metal);break;
+      case 'branch':case 'antler':case 'dragon':case 'deer':
+        for(let j=0;j<(crest==='antler'?1:3);j++)
+          poly([[7+j,-6-j*3],[16-j,-10-j*4],[9+j,-8-j*3]],gem);
+        poly([[5,-4],[10,-19],[9,-10],[13,-14],[10,-4]],metal);
+        if(crest==='dragon')poly([[7,-3],[18,-7],[12,3],[17,2],[8,8]],gem);break;
+      case 'ram':case 'mouse':case 'ape':case 'coil':
+        sevenDisc(10,-5,crest==='ram'?8:6,ink);sevenDisc(10,-5,5,gem);
+        sevenDisc(10,-5,3,base);rect(10,-5,3,2,light);
+        if(crest==='coil'||crest==='ram')poly([[14,-6],[17,3],[10,7],[13,1]],metal);break;
+      case 'eclipse':case 'bat':case 'crow':case 'swallow':
+        poly([[3,-4],[19,-14],[16,-5],[20,-6],[12,1],[15,3],[6,5]],ink);
+        poly([[4,-3],[17,-11],[11,-4],[14,-5],[7,2]],gem);
+        if(crest==='bat')poly([[10,1],[17,6],[15,-6]],metal);break;
+      case 'blade':case 'peak':case 'cobra':
+        poly([[0,-18],[crest==='peak'?12:8,-9],[9,0],[0,-3]],metal);
+        poly([[0,-14],[6,-7],[0,-3]],gem);
+        if(crest==='cobra')poly([[8,-9],[15,-11],[11,4],[14,10],[6,4]],base);break;
+      case 'hare':case 'gazelle':case 'horn':
+        poly([[2,-5],[crest==='hare'?10:5,-24],[10,-17],[6,-3]],ink);
+        poly([[3,-5],[crest==='hare'?9:5,-21],[8,-14],[5,-3]],gem);break;
+      case 'comet':case 'horse':case 'pheasant':case 'mane':case 'wave':
+        if(d===-1)for(let j=0;j<3;j++){
+          const tip=crest==='pheasant'?31:22;
+          poly([[-2,-8],[8,-17+j*3],[tip+sway,-14+j*5],[14,-11+j*4],[8,-12+j*3],[4,-4]],j===1?gem:metal);
+        }
+        if(crest==='wave')poly([[6,-5],[17,-8],[13,-2],[19,-1],[12,5]],gem);
+        break;
+      default:{
+        const high=['wolf','fox','hound'].includes(crest), h=high?16:11;
+        poly([[2,-6],[13,-h],[10,2]],ink);
+        poly([[4,-5],[11,-h+3],[8,-1]],gem);
+        if(['tiger','cat','wolf','fang'].includes(crest))poly([[6,-3],[14,0],[11,3],[14,5],[8,9]],metal);
+      }
+    }
+    ctx.restore();
+  }
+  poly([[-11,1],[-8,-8],[0,-12],[9,-7],[11,1],[0,-2]],ink);
+  poly([[-9,-1],[-6,-7],[0,-10],[7,-6],[10,-1],[0,-3]],base);
+  poly([[-9,-2],[0,-6],[10,-2],[1,1]],metal);
+  poly([[-3,-4],[0,-9],[4,-4],[0,-1]],gem);rect(0,-6,1,2,light);
+  ctx.restore();
+}
 function drawStarOfficerBody(boss,step,sway){
-  const ink='#27333d',gold='#d9b77b',cloth=boss.color;
-  const style=boss.kind==='army-foot'?0:boss.index%7;
-  const trim=['#d9c6a0','#b5c8ce','#e0ba86','#c0d6c7','#d6c698','#c8b8d5','#a9c5ce'][style];
-  // Cloaks hang from the shoulders; restrained edges preserve the silhouette.
-  poly([[-11,-39],[-20,-34],[-23+sway,-7],[-10,-12],[9,-35]],'#26343d');
-  poly([[-12,-36],[-17,-32],[-19+sway,-11],[-12,-15]],cloth);
-  for(const side of [-1,1]){
-    const foot=side*7+step*side, lift=Math.max(0,step*side)*.6;
-    poly([[side*6-3,-17],[side*6+4,-17],[foot+3,-3-lift],[foot-4,-3-lift]],'#33424b');
-    rect(foot-3,-8-lift,6,5,cloth);rect(foot-4,-3-lift,10,3,ink);
-    rect(foot-3,-3-lift,7,1,trim);
-  }
-  const robe=style===1||style===3||style===5;
-  poly([[-12,-38],[-7,-43],[8,-43],[14,-35],[robe?16:12,-10],[-14,-10]],ink);
-  poly([[-10,-36],[-5,-41],[6,-41],[11,-34],[robe?13:10,-12],[-11,-12]],cloth);
-  if(robe){
-    poly([[-11,-27],[-16,-5],[-3,-7],[0,-18],[4,-7],[15,-5],[11,-27]],cloth);
-    for(const side of [-1,1])poly([[side*5,-25],[side*12,-8],[side*10,-8],[side*3,-24]],trim);
-    poly([[-8,-39],[0,-31],[8,-40],[10,-36],[0,-27],[-10,-35]],trim);
-    if(style===3){rect(-2,-29,4,15,'#d4d8c4');rect(-1,-28,1,12,'#fff0c6');}
-    if(style===5){poly([[-10,-35],[-5,-34],[7,-13],[3,-12]],'#ead5b0');}
-  }else{
-    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-      const x=-8+col*6,y=-33+row*6;
-      rect(x,y,5,5,row%2?'#3b4a51':cloth);rect(x,y,5,1,trim);rect(x+1,y+4,3,1,ink);
+  const foot=boss.kind==='army-foot', n=boss.index, q=Math.floor(n/7), rank=n%7;
+  const star=boss.group===1&&!foot;
+  const [crest,base,metal,gem]=foot?['peak','#283847','#627782','#c1c5b6']:
+    star?[mansionCrests[n],...quadrantDress[q]]:luminaryDress[n];
+  const ink='#172034',gold='#f1be66',edge='#fff1bc';
+  const accent=star?['#72c984','#f7c46b','#b98963','#ff803e','#d8ebff','#fb5742','#72bff1'][rank]:gem;
+  const hem=star?[6,12,7,3,9,14,5][rank]:[6,2,12,4,9,7,14,3,6][n]??11;
+  const tail=-26-sway-(star?rank:5);
+  poly([[-4,-38],[-20,-33],[tail,-17],[tail-5,-hem],[tail+10,-hem-2],[-12,-3],[6,-33]],base);
+  poly([[-11,-35],[tail+2,-18],[tail-1,-hem-4],[-18,-19]],metal);
+  poly([[-10,-38],[tail,-30],[tail-9,-21+sway],[tail-3,-22+sway],[-18,-30]],accent);
+  if(!foot&&!star){
+    if(n===0||n===7||n===1){
+      sevenDisc(-3,-46,19,gem);sevenDisc(-3,-46,17,n===0?'#da6429':base);
+      if(n===1)sevenDisc(-8,-50,14,metal);
     }
-    for(const side of [-1,1]){
-      poly([[side*8,-38],[side*16,-37],[side*18,-31],[side*10,-30]],cloth);
-      rect(side*13-3,-37,6,1,trim);
-      poly([[side*3,-18],[side*12,-19],[side*14,-8],[side*4,-10]],cloth);
-      rect(side*8-3,-15,5,1,trim);
+    if(n===3||n===8)for(let j=0;j<4;j++)sevenDisc(tail+j*3,-19-j*6+sway,2,gem);
+  }
+  for(const d of [-1,1]){
+    const fx=d*(7+step),fy=-Math.max(0,d*step);
+    poly([[d*5-5,-21],[d*5+5,-21],[fx+4,fy-3],[fx-4,fy-3]],ink);
+    rect(fx-3,fy-10,6,5,metal);rect(fx-3,fy-7,6,1,gem);
+    rect(fx-4,fy-4,11,4,ink);rect(fx-4,fy-1,11,1,gold);
+  }
+  poly([[-18,-hem],[-10,-23],[-15,-35],[0,-41],[15,-35],[10,-23],[17,-hem],[1,-4]],ink);
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[0,-37],[13,-34],[9,-19],[15,-hem-1],[2,-8]],metal);
+    poly([[2,-19],[10,-18],[14,-hem-2],[7,-hem]],base);
+    poly([[9,-18],[15,-hem-1],[13,-hem-1]],gem);
+    // Scale, shell, striped fur and feather mantles.
+    if(star&&q===0){
+      for(let j=0;j<3;j++)poly([[6,-34+j*3],[16+j,-39+j*4],[14+j,-32+j*3],[9,-29+j*3]],j===1?base:gem);
+    }else if(star&&q===1){
+      poly([[6,-34],[14,-40],[21,-34],[18,-25],[10,-28]],ink);
+      poly([[9,-34],[14,-38],[19,-34],[16,-29],[12,-30]],metal);rect(12,-35,4,4,gem);
+    }else if(star&&q===2){
+      poly([[4,-37],[15,-41],[21,-32],[17,-33],[19,-26],[12,-30],[11,-26]],'#f1ecdb');
+      for(let j=0;j<3;j++)poly([[9+3*j,-38],[11+3*j,-38],[13+3*j,-32]],ink);
+    }else if(star){
+      for(let j=0;j<4;j++)poly([[6,-30],[20+j*2,-46+j*5],[14,-29+j]],j%2?metal:gem);
+    }else{
+      const tip=16+n%4*2;
+      poly([[4,-35],[11,-39],[tip,-36-n%3*3],[17,-31],[tip,-30],[12,-25]],base);
+      poly([[7,-34],[tip,-36-n%3*3],[13,-30]],gem);
+    }
+    ctx.restore();
+  }
+  const style=star?rank:n;
+  if(crest==='tiger'||crest==='cat'||crest==='wolf'){
+    for(const d of [-1,1])for(let i=0;i<3;i++)
+      poly([[d*10,-20+i*4],[d*16,-20+i*4],[d*11,-17+i*4]],accent);
+  }
+  if(style%3===0){
+    for(let i=0;i<3;i++)for(let j=-1;j<=1;j++){
+      rect(j*6-3,-33+i*4,5,4,base);rect(j*6-3,-31+i*4,5,1,gem);
+    }
+  }else if(style%3===1){
+    poly([[-12,-33],[-7,-36],[10,-23],[6,-20]],gem);
+    poly([[9,-36],[13,-32],[-6,-19],[-10,-23]],base);
+  }else{
+    sevenDisc(0,-28,9,base);sevenDisc(0,-28,7,gold);sevenDisc(0,-28,5,metal);
+    poly([[-4,-28],[0,-33],[4,-28],[0,-23]],gem);
+  }
+  rect(-11,-21,23,4,ink);rect(-11,-20,22,1,gold);rect(-3,-22,7,5,accent);
+  poly([[-5,-17],[5,-17],[4+sway,-8],[sway,-4],[-4+sway,-8]],base);
+  rect(-1+sway,-12,3,3,accent);
+  // Open cheek plates leave the eyes and eyebrows readable at combat scale.
+  rect(-10,-54,21,17,ink);rect(-7,-52,16,12,'#da936c');
+  rect(-4,-50,13,9,'#f6c995');rect(-6,-48,5,2,ink);rect(4,-48,5,2,ink);
+  rect(-3,-46,2,2,ink);rect(5,-46,2,2,ink);rect(1,-42,5,1,'#904c40');
+  rect(-10,-50,3,10,metal);rect(-10,-50,1,10,gem);
+  if(style%3===2)poly([[-5,-41],[7,-41],[4,-35],[-3,-33]],ink);
+  officerHelm(crest,base,metal,gem,sway);
+  if(star){
+    for(const d of [-1,1]){
+      sevenAt(0,-52,1,d);
+      switch(crest){
+        case 'tiger':case 'cat':case 'dog':case 'hound':
+          for(let j=0;j<(crest==='cat'?2:3);j++)poly([[8,-3+j*3],[15+j,-5+j*3],[11,1+j*3]],accent);
+          break;
+        case 'fox':case 'wolf':
+          poly([[7,0],[15,-2],[13,4],[17,6],[11,11]],'#fff2db');break;
+        case 'mane':case 'ape':case 'fang':
+          poly([[8,-3],[15,0],[12,1],[16,7],[9,4],[7,10]],accent);break;
+        case 'deer':case 'horse':
+          poly([[6,-4],[19,-9],[13,-3]],accent);break;
+        case 'comb':case 'pheasant':case 'crow':case 'swallow':
+          poly([[0,-4],[5,-1],[0,3]],gold);break;
+      }
+      ctx.restore();
     }
   }
-  rect(-12,-20,24,3,'#564439');rect(-3,-21,6,5,gold);rect(-1,-20,2,2,'#ebd9af');
-  // Restore the original compact side-facing face beneath proper headwear.
-  poly([[-8,-57],[9,-57],[10,-48],[5,-43],[-4,-43],[-9,-48]],'#d3a581');
-  rect(-6,-54,8,1,'#f3c79f');
-  rect(2,-52,5,1,ink);
-  rect(4,-50,2,2,ink);
-  rect(4,-46,4,1,'#8b5a51');
-  const hat=style%3;
-  if(hat===0){
-    // Steel helmet: a full shell, brow band, central ridge and cheek guards.
-    poly([[-12,-54],[-12,-61],[-7,-67],[6,-67],[12,-61],[12,-54]],ink);
-    poly([[-10,-57],[-10,-61],[-6,-65],[5,-65],[10,-61],[10,-57]],'#788d98');
-    poly([[-8,-61],[-5,-64],[-1,-64],[-1,-60]],'#b7c5c7');
-    rect(-1,-66,3,10,gold);rect(-12,-57,24,3,'#536b77');
-    rect(-11,-57,22,1,trim);
-    poly([[-12,-55],[-8,-55],[-8,-48],[-11,-47]],'#657d88');
-    poly([[8,-55],[12,-55],[11,-47],[8,-48]],'#657d88');
-  }else if(hat===1){
-    // Flat-topped official's cap with a broad body and horizontal wings.
-    rect(-11,-65,22,10,ink);rect(-9,-64,18,8,cloth);
-    rect(-9,-64,18,1,trim);rect(-12,-57,24,3,'#394751');
-    poly([[-11,-60],[-21,-62],[-22,-59],[-12,-57]],ink);
-    poly([[11,-60],[21,-62],[22,-59],[12,-57]],ink);
-    rect(-3,-61,6,4,gold);rect(-1,-60,2,2,cloth);
-  }else{
-    // Folded cloth cap: its continuous brim makes it read as a hat, not hair.
-    poly([[-13,-55],[-11,-63],[-6,-68],[7,-66],[12,-61],[13,-55]],ink);
-    poly([[-10,-57],[-9,-62],[-5,-66],[6,-64],[10,-60],[10,-57]],cloth);
-    poly([[-5,-66],[-3,-64],[-7,-58],[-9,-58]],trim);
-    rect(-13,-57,26,3,trim);rect(-11,-54,22,1,ink);
-  }
+}
 
-}
-function drawHeavenKingClothing(boss,tone,gold,ink){
-  // Distinguish ceremonial robes, battle plates, a dragon sash and layered brocade.
-  if(boss.index===0){
-    poly([[-12,-36],[-6,-39],[0,-30],[8,-40],[12,-35],[2,-23],[-3,-23]],'#e3d4af');
-    for(const side of [-1,1]){
-      poly([[side*4,-24],[side*12,-23],[side*18,-5],[side*5,-9]],'#8a6654');
-      rect(side*10-2,-18,4,1,gold);rect(side*12-2,-12,4,1,gold);
-    }
-  }else if(boss.index===1){
-    for(let row=0;row<3;row++)for(let col=0;col<3;col++){
-      const x=-10+col*7,y=-32+row*6;
-      rect(x,y,6,5,'#3b6066');rect(x,y,6,1,'#b8c9b2');rect(x+1,y+4,4,1,ink);
-    }
-    for(const side of [-1,1])poly([[side*8,-40],[side*21,-37],[side*24,-31],[side*13,-33]],'#7c9b92');
-  }else if(boss.index===2){
-    poly([[-12,-39],[-5,-41],[12,-17],[7,-13]],'#e1c193');
-    for(let i=0;i<4;i++)poly([[-8+i*4,-36+i*5],[-4+i*4,-35+i*5],[-6+i*4,-32+i*5]],'#a56547');
-    poly([[-11,-18],[-18,-6],[-8,-9],[-4,-18]],'#794d42');
-  }else{
-    poly([[-10,-39],[-6,-39],[-2,-17],[-7,-14]],'#d9bd8d');
-    poly([[10,-39],[6,-39],[2,-17],[7,-14]],'#d9bd8d');
-    for(const side of [-1,1])for(let i=0;i<3;i++){
-      const x=side*(7+i*2),y=-26+i*8;
-      poly([[x,y-2],[x+2,y],[x,y+2],[x-2,y]],gold);
-    }
-    poly([[-12,-17],[-18,-5],[0,-9],[18,-5],[12,-17],[0,-13]],'#535d7b');
+function drawHeavenKingBody(boss,step,sway){
+  const k=boss.index,ink='#1d1b31',gold='#e4a445',sun='#ffe4a1',bronze='#874830';
+  const [base,silk,light,skin,shadow]=[
+    ['#502338','#b22d37','#ff8960','#ffcca1','#b5644e'],
+    ['#112e4d','#186884','#81e4da','#69b9b6','#246579'],
+    ['#423048','#a4472c','#ffaf54','#e77145','#8b3134'],
+    ['#29204e','#5c439b','#bdb0ff','#e9b263','#964537']
+  ][k];
+  const hem=[3,11,7,2][k];
+  // Long dancing sashes, lamellar war coat, dragon scales, and a cloud mantle.
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    const end=26+k*2+sway*d;
+    poly([[6,-38],[21,-32],[end,-11],[end+5,-hem],[8,-5]],base);
+    poly([[16,-32],[end-1,-11],[end+4,-hem-1],[end-3,-hem-3]],silk);
+    poly([[9,-37],[23,-41],[end+6,-35+sway],[end+3,-23+sway],[end+7,-16],[end,-19],[end+2,-30],[22,-38]],light);
+    poly([[9,-38],[23,-41],[end+5,-35+sway],[22,-40]],sun);
+    ctx.restore();
+    const fx=d*(8+step),fy=-Math.max(0,d*step);
+    poly([[d*5-6,-20],[d*5+6,-20],[fx+4,fy-3],[fx-5,fy-3]],ink);
+    rect(fx-4,fy-11,8,7,silk);rect(fx-4,fy-8,8,2,gold);
+    poly([[fx-5,fy-5],[fx+4,fy-5],[fx+9,fy-3],[fx+11,fy-5],[fx+10,fy],[fx-5,fy]],ink);
+    rect(fx-5,fy-1,15,1,gold);
   }
+  poly([[-22,-7],[-13,-22],[-19,-35],[0,-43],[19,-35],[13,-22],[22,-7],[0,-4]],ink);
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[0,-38],[16,-35],[11,-21],[20,-8],[3,-6]],silk);
+    poly([[0,-38],[14,-34],[9,-23],[0,-20]],base);
+    if(k===0){
+      for(let j=0;j<3;j++)poly([[4+j*3,-20],[6+j*3,-20],[11+j*3,-7],[8+j*3,-8]],j===1?gold:base);
+      poly([[0,-25],[12,-38],[17,-35],[3,-21]],light);
+      for(let j=0;j<6;j++)sevenDisc(2+j*2,-26-j*1.6,1.3,sun);
+    }else if(k===1){
+      for(let j=0;j<5;j++){
+        const yy=-33+j*5;
+        poly([[1,yy],[13,yy-2],[15,yy+2],[2,yy+5]],ink);
+        poly([[2,yy],[12,yy-1],[13,yy+2],[2,yy+4]],j%2?silk:light);
+        rect(4,yy+1,2,1,sun);
+      }
+    }else if(k===2){
+      for(let j=0;j<5;j++)for(let i=0;i<3;i++){
+        const xx=i*4+1+j%2, yy=-34+j*5;
+        poly([[xx,yy],[xx+4,yy],[xx+4,yy+3],[xx+2,yy+6],[xx,yy+3]],bronze);
+        rect(xx,yy+1,4,2,gold);rect(xx+1,yy+1,2,1,sun);
+      }
+    }else{
+      poly([[3,-34],[18,-35],[14,-23],[18,-9],[10,-7]],base);
+      for(let j=0;j<4;j++){
+        const xx=7+j*2, yy=-30+j*6;
+        sevenDisc(xx,yy,3,light);sevenDisc(xx+1,yy-1,2,silk);rect(xx-4,yy+1,6,1,sun);
+      }
+    }
+    const tip=[21,25,23,22][k];
+    poly([[6,-36],[13,-41],[tip,-39-k],[tip-3,-34],[tip,-31],[13,-28]],bronze);
+    poly([[7,-36],[13,-40],[tip,-39-k],[17,-35],[21,-33],[14,-30]],gold);
+    poly([[11,-36],[tip-1,-39-k],[16,-35],[15,-32]],sun);
+    sevenDisc(14,-35,2,base);rect(14,-36,1,1,light);
+    ctx.restore();
+  }
+  poly([[-6,-20],[6,-20],[7+sway,-8],[sway,-3],[-7+sway,-8]],base);
+  poly([[-4,-18],[4,-18],[5+sway,-9],[sway,-5],[-5+sway,-9]],silk);
+  rect(-14,-22,28,4,bronze);rect(-13,-22,26,1,sun);
+  for(let i=-2;i<=2;i++)rect(i*5-1,-21,3,2,gold);
+  for(const [yy,r] of [[-29,6],[-20,4],[-11,2]]){
+    sevenDisc(0,yy,r,bronze);sevenDisc(0,yy,r-.7,sun);sevenDisc(0,yy,r*.59,base);
+    rect(-1,yy-1,2,2,light);
+  }
+  // Three-leaf gilt crown, gem pendants and temple curls.
+  poly([[-12,-52],[-9,-60],[8,-60],[12,-51],[10,-39],[2,-34],[-10,-39]],ink);
+  poly([[-9,-52],[10,-52],[9,-42],[3,-37],[-6,-40]],shadow);
+  poly([[-7,-51],[10,-51],[8,-43],[4,-40],[-4,-41]],skin);
+  for(const d of [-1,1]){
+    sevenAt(1,-47,1,d);
+    poly([[1,-1],[6,-5],[10,-5],[6,-2],[2,0]],ink);
+    poly([[1,0],[7,-2],[6,1],[3,1]],'#fff3cf');rect(3,-1,2,2,ink);
+    poly([[3,2],[8,1],[6,3]],shadow);
+    poly([[0,5],[3,4],[7,6],[10,4],[8,8],[3,6],[0,7]],ink);
+    sevenDisc(10,2,2.6,gold);sevenDisc(10,2,1.4,base);
+    poly([[6,-6],[13,-12],[11,-5],[14,-6],[9,-1]],gold);
+    ctx.restore();
+  }
+  poly([[0,-46],[3,-43],[-1,-43]],shadow);
+  poly([[-5,-40],[7,-40],[5,-36],[2+sway,-31-k],[-3,-36]],ink);
+  rect(-1,-41,5,1,'#fcbd85');
+  for(const d of [-1,1]){
+    sevenAt(0,-54,1,d);
+    if(k===0){
+      for(let i=0;i<4;i++)sevenDisc(11+i,-5+i*3,1.3,sun);
+      poly([[14,6],[16,12],[12,12]],silk);
+    }else if(k===1){
+      for(let i=0;i<3;i++)poly([[8,-3],[19+i,-16+i*5],[12,1]],i===1?gold:light);
+    }else if(k===2){
+      poly([[6,-2],[15,-14],[19,-18],[14,-7],[18,-9],[10,1]],gold);
+    }else{
+      sevenDisc(11,-8,5,gold);sevenDisc(11,-8,3,light);sevenDisc(11,-8,1,base);
+    }
+    ctx.restore();
+  }
+  for(let j=-1;j<=1;j++){
+    sevenAt(j*7,-54,1,1,j*.37);
+    const h=j?[9,13,10,12][k]:[15,17,12,14][k];
+    poly([[-5,1],[-6,-5],[0,-h],[6,-5],[5,1]],bronze);
+    poly([[-4,0],[-5,-5],[0,-h+1],[5,-5],[4,0]],gold);
+    poly([[-3,-4],[0,-h+3],[3,-4],[0,-1]],sun);
+    sevenDisc(0,-5,2.3,silk);rect(-1,-6,1,1,'#fff');
+    ctx.restore();
+  }
+  rect(-10,-55,21,3,bronze);rect(-10,-55,21,1,sun);
+  for(let i=-2;i<=2;i++)rect(i*4-1,-54,2,1,gold);
 }
+
 function drawArmyFighter(boss,c){
   if(boss.hp<=0&&boss.defeatAt===undefined)return;
   if(boss.vortex)drawKingVortex(boss.vortex,c);
@@ -7259,64 +7453,8 @@ function drawArmyFighter(boss,c){
   const step=move?0:Math.sin(boss.walkPhase)*5;
   const sway=Math.sin(t*5+boss.variant)*2;
   if(king&&boss.index===2)drawDragonKingWings(wind*(1-release),t*5);
-  if(!king){drawStarOfficerBody(boss,step,sway);}else{
-  const cape=king?30+boss.index*8:20+boss.variant%5*3;
-  if(king){
-    const shapes=[[-25,-51,-12,-41],[16,-46,29,-33],[-26,-39,-18,-17],[18,-59,30,-48]][boss.index];
-    poly([[shapes[0],shapes[1]],[shapes[2],shapes[1]-9],[shapes[2]+4,shapes[3]],[shapes[0],shapes[3]+5]],'#d3ad70');
-  }
-  poly([[-9,-43],[-cape,-38],[-cape-7+sway*2,-4],[-19+sway,-11],[-6,-30]],ink);
-  poly([[-10,-40],[-cape+3,-36],[-cape-3+sway*2,-8],[-20+sway,-14]],tone);
-  poly([[-cape+4,-35],[-cape+sway*2,-11],[-cape+5+sway,-14],[-17,-37]],'#fff0b032');
-  for(const side of [-1,1]){
-    const stride=step*side;
-    const foot=side*8+stride;
-    const height=Math.max(0,stride)*.65;
-    poly([[side*7-4,-15],[side*7+4,-15],[foot+5,-height],[foot-5,-height]],ink);
-    rect(foot-3,-height-9,6,5,tone);
-    rect(foot-4,-height-4,8,2,gold);
-    rect(foot-4,-height-1,10,2,'#182a35');
-  }
-  poly([[-17,-8],[-15,-37],[-7,-46],[8,-46],[16,-36],[17,-8]],ink);
-  poly([[-13,-12],[-11,-34],[0,-42],[12,-34],[12,-12]],tone);
-  for(let row=0;row<3;row++){
-    for(let col=0;col<4;col++){
-      const plateX=-10+col*5+(row%2);
-      const plateY=-27+row*5;
-      poly([[plateX,plateY],[plateX+5,plateY],[plateX+4,plateY+3],[plateX+1,plateY+4]],'#172b4266');
-      rect(plateX+1,plateY,3,1,gold);
-    }
-  }
-  const jewel=['#f6b768','#cee2ed','#f99170','#83cbdb','#a4d69d','#f3d68a','#c8aa85','#d79bbd','#aca0d6'][boss.index%9];
-  for(const side of [-1,1]){
-    poly([[side*6,-39],[side*17,-42],[side*22,-35],[side*15,-29],[side*8,-33]],ink);
-    poly([[side*7,-38],[side*16,-40],[side*19,-35],[side*14,-32]],tone);
-    rect(side*15-3,-38,6,1,gold);
-  }
-  poly([[-8,-33],[0,-38],[8,-33],[0,-27]],ink);
-  poly([[-4,-33],[0,-36],[4,-33],[0,-29]],jewel);
-  rect(-13,-13,26,3,'#69494a');
-  rect(-4,-14,8,5,gold);
-  rect(-2,-13,4,2,jewel);
-  poly([[-8,-57],[9,-57],[10,-48],[5,-43],[-4,-43],[-9,-48]],'#d3a581');
-  rect(-6,-54,8,1,'#f3c79f');
-  rect(2,-52,5,1,ink);
-  rect(4,-50,2,2,ink);
-  rect(4,-46,4,1,'#8b5a51');
-  const dress=boss.index;
-  poly([[-12,-51],[-13,-64],[-7,-59],[0,-69],[7,-59],[13,-64],[12,-51]],'#805f38');
-  poly([[-10,-52],[-11,-61],[-6,-57],[0,-65],[6,-57],[11,-61],[10,-52]],gold);
-  rect(-12,-53,24,3,gold);
-  rect(-2,-59,4,5,jewel);
-  rect(-9,-52,18,1,'#fff0bd');
-  if(dress%2===0){
-    poly([[-13,-27],[-19,-4],[-8,-7],[0,-16],[9,-5],[20,-4],[13,-27]],tone);
-    rect(-11,-25,22,1,gold);
-  }else{
-    poly([[-14,-35],[-4,-22],[0,-12],[5,-23],[13,-35],[8,-37],[0,-28],[-8,-38]],'#d6c4a4');
-  }
-  drawHeavenKingClothing(boss,tone,gold,ink);
-  }
+  if(king)drawHeavenKingBody(boss,step,sway);
+  else drawStarOfficerBody(boss,step,sway);
   let handX=19, handY=-24-wind*8+recover*8;
   let angle=boss.weapon==='弓'?0:move?(move.basic?.35-1.15*heavenEase(age/.6)+2.1*heavenEase((age-.6)/.4)-.95*release:-.55-age*.65+recover*1.6):.35;
   if(kingBasic){
@@ -7362,12 +7500,18 @@ function drawArmyFighter(boss,c){
   const pipaSweep=kingBasic&&boss.index===0;
   const braceX=pipaSweep?handX-14+24*heavenEase((age-.53)/.47)*(1-release):king&&cast?handX-10+strum:-11;
   const braceY=pipaSweep?handY+7-7*Math.sin(age*Math.PI):king&&cast?handY+7:-23+step*.3;
-  poly([[-15,-34],[-9,-34],[braceX+3,braceY],[braceX-3,braceY+3]],tone);
-  rect(braceX-2,braceY-1,4,4,'#d7a17f');
-  poly([[9,-34],[15,-33],[handX+3,handY-3],[handX,handY+4],[9,-24]],tone);
+  const sleeve=king?['#922338','#205782','#8c3932','#432866'][boss.index]:
+    boss.kind==='army-foot'?tone:boss.group===1?quadrantDress[Math.floor(boss.index/7)][1]:luminaryDress[boss.index][2];
+  const cuff=king?gold:'#edc789';
+  ctx.save();ctx.scale(.78,.78);
+  drawBracedArm(-16,-39,(-17+braceX*.32),-30,braceX/.78,braceY/.78,ink,sleeve,cuff);
+  drawBracedArm(16,-39,13+handX*.56,-32+(handY+24)*.5,handX/.78,handY/.78,ink,sleeve,cuff);
+  ctx.restore();
+  rect(braceX-2,braceY-1,5,4,'#d7a17f');
   ctx.save();
   ctx.translate(handX,handY);
   ctx.rotate(angle);
+  if(king)ctx.scale(.85,.88);
   drawArmyWeapon(boss);
   ctx.restore();
   rect(handX-3,handY-2,6,5,'#efbc91');
@@ -7406,10 +7550,13 @@ function drawArmyWeapon(boss){
   }else if(boss.group===2&&index===0){
     poly([[-7,-4],[7,-7],[13,-20],[6,-37],[-3,-42],[-7,-20],[-12,-11]],gold);
     poly([[-5,-8],[5,-9],[9,-19],[5,-29],[-3,-30],[-5,-18],[-9,-12]],'#b27149');
-    for(let i=0;i<4;i++)rect(-3+i*2,-34,.7,24,'#fff1c5');
-    rect(-5,-14,12,2,dark);
-    rect(-4,-40,5,12,'#79513d');
-    for(let i=0;i<3;i++)rect(-6,-26+i*4,9,1,gold);
+    rect(-4,-49,6,21,'#79513d');
+    for(let i=0;i<4;i++)rect(i%2?-6:1,-39-i*3,5,2,gold);
+    for(let i=0;i<6;i++)rect(-5,-32+i*3,9,1,gold);
+    for(let i=0;i<4;i++)rect(-3+i*1.6,-39,.65,26,'#fff1c5');
+    rect(-5,-14,12,2,dark);rect(-3,-12,8,1,gold);
+    for(const d of [-1,1])poly([[7*d,-13],[6*d,-22],[4*d,-18]],dark);
+    sevenDisc(0,-47,2,gold);
   }else if(boss.group===2&&index===3){
     rect(-2,-39,4,48,dark);
     poly([[-24,-31],[-13,-43],[0,-49],[13,-43],[24,-31]],boss.color);
@@ -7420,6 +7567,12 @@ function drawArmyWeapon(boss){
       rect(rib,-30,1,4,gold);
     }
     rect(-2,-54,4,7,gold);
+    sevenDisc(0,-55,2,'#a4e0ed');
+    for(let j=-3;j<=3;j++){
+      const x=j*7;
+      poly([[x-4,-31],[x,-28],[x+4,-31]],'#e6b04a');
+      rect(x,-29,1,6,gold);sevenDisc(x,-23,1.3,'#eafcfe');
+    }
   }else if(boss.group===2&&index===2){
     const fire=boss.move?.skill&&boss.move.hit;
     const bend=Math.sin(t*6)*2;
@@ -7430,7 +7583,13 @@ function drawArmyWeapon(boss){
     poly([[8,-39],[3,-46],[12,-43],[16,-51],[19,-43],[25,-45],[22,-39]],gold);
     poly([[13,-39],[21,-38],[29,-35],[27,-31],[19,-32],[13,-34]],'#d98855');
     poly([[21,-34],[29,-35],[27,-31],[20,-30]],'#592c35');
-    rect(17,-38,3,1,'#fff2a4');
+    poly([[14,-39],[23,-38],[17,-36]],'#fff2a4');rect(18,-38,1,2,'#421731');
+    poly([[24,-34],[26,-34],[24,-31]],'#fff8ce');
+    poly([[22,-36],[29,-41],[37,-37],[30,-39]],gold);
+    for(let i=0;i<5;i++){
+      poly([[i-8,-19-i*4],[i-11,-26-i*4],[i-1,-22-i*4]],'#e98849');
+      rect(i*2-4,-18-i*3,4,1,gold);
+    }
     for(let i=0;i<5;i++)rect(-8+i%2*3,-17+i*4,4,1,'#f2a46e');
     poly([[-7,-14],[-19,-16],[-15,-9],[-21,-6],[-10,-6]],'#9b433d');
     poly([[3,-24],[12,-18],[10,-13],[5,-16]],'#df925f');
@@ -7439,7 +7598,10 @@ function drawArmyWeapon(boss){
     rect(-2,-15,4,24,dark);
     poly([[-6,-14],[-5,-55],[0,-69],[5,-55],[6,-14]],'#7798aa');
     poly([[0,-66],[4,-55],[4,-17],[0,-15]],silver);
-    rect(-10,-15,20,4,gold);
+    rect(-1,-54,2,39,'#edfdf9');
+    for(let j=0;j<5;j++)poly([[-2,-24-5*j],[0,-27-5*j],[2,-24-5*j],[0,-22-5*j]],'#298395');
+    poly([[-12,-20],[0,-14],[12,-20],[9,-13],[0,-11],[-9,-13]],gold);
+    sevenDisc(0,-14,4,dark);sevenDisc(0,-14,2,'#67dfce');
     rect(-3,8,6,3,gold);
   }else{
     drawOfficerWeapon(boss);
@@ -8461,7 +8623,12 @@ function drawStunnedWukong(c,until=erlangStunUntil){
   }
   drawBodhiLabel('眩晕 '+Math.max(0,until-t).toFixed(1)+' 秒',x,y-18);
 }
-function drawFrostSlow(c){
+function drawMovementSlow(c){
+  if(chapter===7){
+    sevenMotes(player.x-c-8,player.y+16,39,21,10,'#de994e',1);
+    drawBodhiLabel('流沙 · 减速',player.x+12-c,player.y-18);
+    return;
+  }
   const x=player.x+12-c,y=player.y+17;
   glow(x,y,32,'#a6e5ff55');
   for(let i=0;i<16;i++){
@@ -8713,7 +8880,7 @@ function drawErlangBoss(c){
   const x=boss.x-c;
   const move=boss.move;
   if(move?.kind==='laser'){
-    const eyeX=x+boss.dir*6, eyeY=boss.y-47*boss.scale;
+    const eyeX=x+boss.dir*(1+boss.poseLean)*1.08*boss.scale, eyeY=boss.y-(47-boss.poseBrace*.26)*1.08*boss.scale;
     glow(eyeX,eyeY,40+heavenEase((t-move.at)/2)*35,'#7be9df8a');
     const targetY=move.laserY??player.y+17;
     ctx.save();ctx.beginPath();ctx.moveTo(eyeX,eyeY);
@@ -8780,97 +8947,89 @@ function drawErlangBoss(c){
   }
 }
 function drawErlangBody(x,y,face,scale,angle,gait,clone=false){
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.scale(face*scale,scale);
-  const dark='#29364d', silver=clone?'#a5d2ee':'#d1d8d5', blue=clone?'#527b9e':'#47637c', gold='#e8c389';
-  const stride=Math.sin(gait?.walkPhase??0)*(gait?.walkAmount??0)*8;
-  const brace=gait?.poseBrace??0;
-  const lean=gait?.poseLean??0;
-  const silk=clone?'#577f9b':'#7b364e';
-  const steelShade=clone?'#6f9db9':'#839ca7';
-  const edge=clone?'#d7f5ff':'#fff6dc';
-  const ribbon=Math.sin(t*4+x*.01)*4-stride*.4;
-  poly([[-8,-37],[-25,-29],[-31+ribbon,-8],[-29+ribbon,1],[-17,-5],[-8,-28]],dark);
-  poly([[-10,-35],[-23,-27],[-28+ribbon,-4],[-19,-8],[-10,-29]],silk);
-  poly([[-14,-33],[-24,-24],[-27+ribbon,-7],[-22+ribbon,-12],[-18,-26]],'#ba6c72');
-  poly([[-22,-26],[-26+ribbon,-7],[-26+ribbon,-3],[-20,-17]],clone?'#80aec4':'#cf8a85');
-  poly([[-26+ribbon,-6],[-20,-7],[-17,-10],[-18,-6],[-27+ribbon,-2]],gold);
-  for(const [hip,offset] of [[-8,stride-brace],[6,-stride+brace]]){
-    const yy=-Math.max(0,offset)*.53;
-    poly([[hip-4,-15],[hip+4,-15],[hip+4+offset,yy-5],[hip+7+offset,yy],[hip-5+offset,yy]],dark);
-    rect(hip-2+offset,yy-10,6,6,blue);
-    rect(hip-2+offset,yy-8,6,2,silver);
-    rect(hip-1+offset,yy-10,2,4,edge);
-    rect(hip-2+offset,yy-4,7,2,gold);
-    rect(hip-3+offset,yy-1,8,1,'#151e30');
+  sevenAt(x,y,scale,face);
+  const ink='#12213c',steel=clone?'#549aca':'#527897',silver=clone?'#97e9ff':'#c4dbea';
+  const edge='#f5feff',gold='#f5bc60',blue=clone?'#29629d':'#193c77',jade='#58ebe0';
+  const sash=clone?'#62d6ef':'#b72842';
+  const stride=Math.sin(gait?.walkPhase??0)*(gait?.walkAmount??0)*7;
+  const brace=gait?.poseBrace??0,lean=gait?.poseLean??0;
+  const flutter=Math.sin(t*5+x*.006)*3-stride*.46;
+  const tail=-35+flutter-Math.max(0,lean);
+  poly([[-9,-36],[-26,-31],[tail-5,-14],[tail+3,-16],[tail-3,-6],[-22,-8],[-12,-4],[3,-25]],ink);
+  poly([[-10,-35],[-24,-29],[tail,-16],[-22,-21],[tail+2,-9],[-14,-13]],blue);
+  poly([[-10,-33],[-23,-29],[tail,-16],[-24,-23]],steel);
+  poly([[-9,-35],[tail,-31+flutter],[tail-9,-21+flutter],[tail,-24+flutter],[-27,-28],[-6,-29]],sash);
+  for(const d of [-1,1]){
+    const fx=d*(7+stride+brace),fy=-Math.max(0,-stride*d)*.7;
+    poly([[d*6-5,-17],[d*6+5,-17],[fx+4,fy-3],[fx-4,fy-3]],ink);
+    rect(fx-3,fy-10,7,7,steel);rect(fx-2,fy-9,4,4,silver);
+    rect(fx-4,fy-5,9,1,gold);rect(fx-4,fy-4,12,4,ink);rect(fx-4,fy-1,12,1,steel);
   }
   ctx.translate(lean,brace*.26);
-  poly([[-17,-30],[-8,-38],[8,-38],[17,-30],[13,-10],[16,-6],[-15,-6]],dark);
-  poly([[-14,-29],[-7,-35],[7,-35],[14,-29],[10,-13],[-11,-13]],blue);
-  poly([[-11,-29],[-5,-33],[0,-31],[5,-33],[11,-29],[8,-23],[0,-20],[-8,-23]],steelShade);
-  poly([[-10,-29],[-5,-32],[0,-29],[5,-32],[10,-29],[5,-26],[0,-26],[-5,-26]],silver);
-  rect(-8,-29,3,1,edge);rect(5,-29,3,1,edge);
-  for(const side of [-1,1]){
-    ctx.save();
-    ctx.scale(side,1);
-    poly([[7,-37],[15,-38],[21,-32],[17,-28],[9,-29]],dark);
-    poly([[8,-36],[15,-36],[19,-32],[16,-30],[10,-31]],silver);
-    poly([[11,-36],[15,-36],[19,-32],[16,-31],[13,-33]],steelShade);
-    poly([[10,-35],[14,-35],[16,-33],[13,-31],[11,-32]],edge);
-    rect(13,-33,2,1,dark);
-    rect(10,-29,7,2,gold);
-    rect(10,-27,7,2,steelShade);
-    rect(11,-24,5,2,silver);
+  poly([[-17,-8],[-10,-22],[-15,-32],[0,-39],[16,-33],[11,-22],[16,-8],[0,-5]],ink);
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[0,-35],[14,-33],[10,-21],[15,-10],[3,-7]],steel);
+    for(let i=0;i<3;i++){
+      const yy=-34+i*4;
+      poly([[1,yy+3],[12,yy],[10,yy+4],[2,yy+6]],silver);
+      rect(5,yy+3,4,1,edge);
+      poly([[3+i*3,-18],[6+i*3,-18],[9+i*3,-10],[5+i*3,-9]],i===2?blue:silver);
+    }
+    poly([[6,-33],[13,-39],[23,-36],[19,-32],[21,-29],[13,-26]],ink);
+    poly([[7,-33],[13,-38],[21,-36],[16,-32],[19,-30],[13,-28]],silver);
+    poly([[10,-33],[14,-37],[20,-36],[15,-34]],edge);
+    poly([[12,-33],[17,-34],[14,-30]],steel);
+    rect(13,-34,2,1,gold);ctx.restore();
+  }
+  sevenDisc(0,-28,5,gold);sevenDisc(0,-28,4,blue);
+  poly([[-3,-28],[0,-32],[3,-28],[0,-24]],jade);
+  rect(-11,-21,22,4,blue);rect(-11,-21,22,1,gold);
+  poly([[-4,-19],[-6,-6],[0,-3],[5,-8],[3,-19]],blue);
+  rect(-3,-21,7,5,gold);rect(-2,-20,5,3,jade);rect(-1,-13,2,6,silver);
+  // Twin swept wings and a vertical jade eye set between the brows.
+  poly([[-12,-44],[-10,-52],[-4,-56],[8,-55],[12,-48],[9,-38],[2,-34],[-8,-37]],ink);
+  poly([[-7,-49],[10,-49],[9,-40],[3,-36],[-5,-39]],'#cd8665');
+  poly([[-4,-49],[9,-48],[8,-40],[3,-37],[-3,-40]],'#ffd39f');
+  rect(1,-39,5,1,'#953f40');
+  for(const d of [-1,1]){
+    sevenAt(1,-43,1,d);
+    poly([[1,0],[7,-3],[9,-2],[2,1]],ink);
+    rect(3,1,4,1,edge);rect(3,0,2,3,ink);
+    poly([[7,-7],[11,-6],[10,5],[7,8],[8,0]],steel);
+    rect(9,-4,1,7,silver);
+    poly([[1,-6],[7,-14],[10,-10],[20,-17],[17,-10],[12,-5]],ink);
+    poly([[4,-6],[7,-12],[10,-8],[19,-15],[15,-9],[9,-5]],silver);
+    poly([[10,-6],[18,-10],[14,-5]],gold);
     ctx.restore();
   }
-  rect(-11,-20,22,3,gold);rect(-9,-20,18,1,edge);
-  poly([[0,-31],[5,-28],[4,-24],[0,-22],[-4,-25],[-5,-28]],gold);
-  rect(-1,-28,3,3,clone?'#5199b4':'#a05461');rect(0,-28,1,1,edge);
-  for(let i=0;i<3;i++){
-    const plate=-11+i*8;
-    rect(plate,-16,6,7,silver);
-    rect(plate,-11,6,2,blue);
-    rect(plate+2,-15,2,1,edge);
-    rect(plate,-9,6,1,gold);
+  poly([[-9,-50],[-4,-54],[0,-65],[5,-55],[11,-50],[1,-49]],steel);
+  poly([[-7,-51],[0,-62],[7,-51],[0,-53]],edge);
+  poly([[-4,-52],[0,-60],[4,-52],[0,-50]],blue);
+  rect(-7,-51,16,1,gold);
+  const open=gait?.move?.kind==='laser'?heavenEase((t-gait.move.at)/2):0;
+  sevenOval(1,-47,2+2*open,3+open,ink);
+  sevenOval(1,-47,1.3+1.9*open,2.4+open,jade);
+  rect(.6,-48,1,2,edge);
+  if(open)glow(1,-47,4+open*9,'#63fff8b3');
+  const gripX=17+brace,gripY=-24-brace*.7;
+  drawBracedArm(12,-31,13+brace,-24,gripX,gripY,ink,steel,silver);
+  sevenAt(gripX,gripY,1,1,angle);
+  rect(-2,-39,4,64,ink);rect(-1,-39,2,64,steel);rect(-1,-36,1,59,silver);
+  for(const yy of [-36,-31,-13,9,21])rect(-2,yy,4,2,gold);
+  poly([[-3,-35],[-9,-30],[-13+flutter,-18],[-6,-24],[-5,-22],[-3,-31]],sash);
+  // Three-pointed, double-edged spear with hooked side blades.
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[0,-65],[6,-50],[4,-45],[11,-56],[10,-43],[4,-38],[0,-36]],ink);
+    poly([[0,-63],[5,-50],[3,-43],[9,-52],[8,-44],[3,-39],[0,-37]],d===1?steel:silver);
+    poly([[0,-61],[2,-48],[0,-41]],edge);
+    poly([[4,-43],[9,-51],[7,-45]],edge);
+    ctx.restore();
   }
-  poly([[-12,-46],[-8,-54],[5,-55],[10,-50],[12,-44],[8,-36],[-7,-36]],dark);
-  rect(-8,-47,17,10,'#d4a68a');
-  rect(-5,-43,3,1,'#283646');rect(4,-43,3,1,'#283646');
-  rect(1,-39,4,1,'#925c57');
-  rect(-7,-51,14,5,blue);rect(-10,-47,21,2,gold);
-  poly([[-10,-45],[-6,-45],[-5,-39],[-8,-34],[-11,-37]],steelShade);
-  rect(-10,-44,2,7,silver);rect(-9,-36,2,1,edge);
-  poly([[-10,-49],[-11,-55],[-6,-53],[-1,-61],[4,-53],[9,-56],[10,-49]],dark);
-  poly([[-8,-50],[-8,-53],[-4,-51],[-1,-57],[3,-51],[7,-53],[8,-50]],silver);
-  poly([[-6,-49],[-2,-51],[0,-55],[2,-51],[6,-49],[3,-48],[-3,-48]],gold);
-  rect(-3,-47,7,2,edge);
-  rect(-1,-47,3,2,'#a15450');
-  rect(0,-47,1,1,'#fffadc');
-  rect(4,-42,4,1,'#654c52');
-  rect(5,-41,2,1,dark);
-  rect(7,-39,3,1,'#e6b594');
-  rect(4,-37,4,1,'#89605a');
-  ctx.translate(12,-24);
-  ctx.rotate(angle);
-  rect(-2,-42,4,65,dark);rect(-1,-42,2,65,gold);
-  rect(-5,-40,10,3,gold);
-  rect(-2,-39,4,7,silver);
-  rect(-3,16,6,4,silver);
-  for(const band of [-31,-24,-14,7,13])rect(-2,band,4,1,'#b99770');
-  const tassel=Math.sin(t*7+x*.04)*2;
-  poly([[-4,-38],[-9,-31],[-9+tassel,-24],[-5+tassel,-26],[-5,-32]],dark);
-  poly([[-4,-37],[-8,-31],[-8+tassel,-25],[-6+tassel,-27],[-5,-32]],silk);
-  poly([[-4,-41],[-5,-50],[0,-62],[5,-50],[4,-41]],silver);
-  poly([[-4,-41],[-9,-44],[-10,-54],[-6,-49],[-3,-47]],silver);
-  poly([[4,-41],[9,-44],[10,-54],[6,-49],[3,-47]],silver);
-  poly([[0,-60],[4,-50],[3,-42],[0,-43]],steelShade);
-  poly([[0,-60],[2,-50],[0,-43],[-1,-48]],edge);
-  poly([[-9,-52],[-7,-47],[-4,-44],[-7,-45]],edge);
-  poly([[9,-52],[7,-47],[4,-44],[7,-45]],edge);
-  rect(-3,-3,6,6,'#d4a68a');
-  rect(-3,1,6,2,blue);
-  ctx.restore();
+  rect(-6,-40,12,3,gold);sevenDisc(0,-41,3,blue);rect(-1,-42,2,3,jade);
+  rect(-4,-3,8,6,ink);rect(-3,-2,6,4,silver);rect(-3,-2,6,1,edge);
+  ctx.restore();ctx.restore();
 }
 
 function isCombatBoss(enemy){
@@ -8881,7 +9040,7 @@ function enemyBound(enemy){
 }
 function interruptBoundBoss(boss){
   const resumeAt=boss.boundUntil+.15;
-  if(boss.id==='seven-lingguan'){seventhStrike=null;boss.strikeAt=0;boss.next=resumeAt;boss.y=430;return;}
+  if(boss.id==='seven-lingguan'){seventhStrike=null;boss.whipAt=-Infinity;boss.strikeAt=0;boss.next=resumeAt;boss.y=430;return;}
   if(boss.id==='heaven-boss'){
     heavenBossMove=null;
     heavenBossReady=resumeAt;
@@ -8911,7 +9070,7 @@ function unlockBinding(){
   persistProgress();
 }
 function castBinding(){
-  if(chapter===7&&(seventhPhase!=='battle'||seventhRingAt!==null))return;
+  if(chapter===7&&seventhPhase!=='battle')return;
   if(powerUpActive())return;
   if(!progress.skills?.binding||mode!=='play'||paused||playerFrozen()||transformedForm||slamActive)return;
   const x=player.x+12,y=player.y+player.h;
@@ -9240,12 +9399,15 @@ let seventhFlipAt=-Infinity, seventhFlipOrigin=0, seventhOpened=false;
 let seventhEnemies=[], seventhStrike=null, seventhBurn=null, seventhExit=null;
 let seventhSoundAt=0,seventhCourtCheckpoint=105;
 let seventhShot='',seventhShotAt=0,seventhImpact=false,seventhOpenAt=-Infinity;
-let seventhRingAt=null,seventhRingWave=0,seventhHintAt=0;
-const LINGGUAN_STALEMATE_HP=40, SEVENTH_RING_DURATION=12;
+let seventhRingAt=null,thunderSpawned=0,nextThunderAt=0,seventhHintAt=0;
+const LINGGUAN_STALEMATE_HP=40, LINGGUAN_HALF_HP=125;
+const THUNDER_COUNT=36, THUNDER_LIMIT=10;
+const lingguanDamage={melee:78,lightning:81,slam:105,swords:66};
 const seventhCourt=[
   {x:0,y:430,w:330},{x:402,y:405,w:222},{x:708,y:376,w:232},
-  {x:1018,y:410,w:245},{x:1348,y:430,w:722}
+  {x:1018,y:410,w:245},{x:1348,y:430,w:1840}
 ];
+const COURT_END=seventhCourt.at(-1).x+seventhCourt.at(-1).w;
 const seventhPosts=[
   [238,'sword'],[302,'thunder'],[472,'flame'],[563,'sword'],[778,'ice'],
   [858,'wood'],[1090,'thunder'],[1186,'flame'],[1405,'sword']
@@ -9256,7 +9418,7 @@ const seventhFlights=['out','back'];
 const seventhRooms=['furnaceWalk','furnaceLeap','kick','bricks','furnaceExit','doorCross'];
 function seventhArea(){
   if(seventhPhase==='embers')return '火焰山';
-  if(seventhPhase==='battle')return seventhRingAt!==null?'三十六雷将合围':player.x<1348?'天宫 · 云廊':'通明殿 · 灵霄殿外';
+  if(seventhPhase==='battle')return seventhRingAt!==null?'三十六雷兵合围':player.x<1348?'天宫 · 云廊':'通明殿 · 灵霄殿外';
   if(seventhRooms.includes(seventhPhase)||seventhPhase==='execution')return '兜率宫 · 八卦炉';
   if(['out','back','pillars','reveal'].includes(seventhPhase))return '如来掌中';
   if(seventhPhase==='intro')return ['temple','journey'].includes(seventhShot)?'灵山 · 雷音寺':'灵霄殿';
@@ -9264,7 +9426,7 @@ function seventhArea(){
   return '五行山';
 }
 function seventhPause(){
-  if(seventhPhase==='battle')return seventhRingAt!==null?'雷将合围，记得及时挥棒挡雷。':'通明殿前，且歇一歇再战。';
+  if(seventhPhase==='battle')return seventhRingAt!==null?'雷兵正从两侧增援，先击退他们。':'通明殿前，且歇一歇再战。';
   if(seventhPhase==='furnaceWalk')return '炉中烟浓，巽位有风。';
   if(seventhFlights.includes(seventhPhase))return '筋斗云停在此处，待你再翻一程。';
   return seventhArea()+'，且歇片刻。';
@@ -9308,7 +9470,8 @@ function saveChapterSeven(){
   const state={chapter:7,phase,x:seventhX,y:seventhY,complete:phase==='complete'};
   if(phase==='battle'){
     Object.assign(state,vitalSave(),{energy,courtCheckpoint:seventhCourtCheckpoint,
-      defeatedGuards:seventhEnemies.slice(0,-1).filter(enemy=>enemy.hp<=0).map(enemy=>enemy.id),
+      defeatedGuards:seventhEnemies.slice(0,seventhPosts.length).filter(enemy=>enemy.hp<=0).map(enemy=>enemy.id),
+      reinforced:seventhEnemies.at(-1)?.reinforced,thunderDefeated:seventhRingAt===null?0:thunderDefeated(),
       engaged:seventhEnemies.at(-1)?.engaged,lingguanHp:seventhEnemies.at(-1)?.hp,ring:seventhRingAt!==null});
   }
   if(phase==='furnaceWalk'||phase==='kick'){
@@ -9431,7 +9594,7 @@ function startSeventhBattle(saved){
   clearSeventhCombat(); immuneUntil=t+.85;
   seventhSoundAt=t;
   seventhCourtCheckpoint=seventhCourt.some(floor=>saved?.courtCheckpoint>=floor.x+8&&saved.courtCheckpoint<=floor.x+floor.w-26)?saved.courtCheckpoint:105;
-  seventhRingAt=null; seventhRingWave=0; seventhHintAt=t;
+  seventhRingAt=null; thunderSpawned=0; seventhHintAt=t;
   seventhEnemies=seventhPosts.map(([x,kind],i)=>{
     const floor=seventhCourt.find(tile=>x>=tile.x&&x<tile.x+tile.w);
     const id='seven-guard-'+i;
@@ -9439,11 +9602,12 @@ function startSeventhBattle(saved){
       min:x-32,max:x+32,ground:true,vy:0,landing:null,strikeAt:0,speed:93,
       damage:14,readyAt:t+.55,spellReadyAt:t+.65+i*.15,...heavenSword};
   });
-  seventhEnemies.push({x:1770,y:430,hp:Math.max(LINGGUAN_STALEMATE_HP,Math.min(250,saved?.lingguanHp??250)),maxHp:250,kind:'lingguan',dir:-1,id:'seven-lingguan',next:t+1.2,skills:[],
+  seventhEnemies.push({x:seventhCourtCheckpoint>2000?seventhCourtCheckpoint-240:1770,
+    reinforced:saved?.reinforced??(!saved?.ring&&saved?.lingguanHp<LINGGUAN_HALF_HP),y:430,hp:Math.max(LINGGUAN_STALEMATE_HP,Math.min(250,saved?.lingguanHp??250)),maxHp:250,kind:'lingguan',dir:-1,id:'seven-lingguan',next:t+1.2,skills:[],
     engaged:saved?.engaged||saved?.lingguanHp<250,walkAmount:0,walkPhase:0});
   checkpoint=seventhCourtCheckpoint;
   placePlayerOnGround(seventhCourt,checkpoint);
-  cam=Math.max(0,Math.min(1110,checkpoint-345));
+  cam=seventhCamera(checkpoint);
   player.face=1;
   $('touch').hidden=false; $('staffButton').hidden=false; $('hud').hidden=false;
   $('stamina').hidden=false; $('energy').hidden=false; $('spellButton').hidden=false; $('cloudButton').hidden=false;
@@ -9451,19 +9615,67 @@ function startSeventhBattle(saved){
   $('giantStaffButton').hidden=!hasGiantStaffSkill();
   $('bindButton').hidden=!progress.skills?.binding;
   renderEnergy(); renderStamina(); showHealth();
-  if(saved?.ring){startSeventhRing();return;}
+  if(saved?.ring){startSeventhRing(saved.thunderDefeated??0);return;}
   seventhQuest(seventhEnemies.at(-1).engaged?'接战王灵官':'跳过云廊，击退守关天兵');
   saveChapterSeven();
 }
-function startSeventhRing(){
-  clearSeventhCombat();
+function seventhCamera(x){
+  return Math.max(0,Math.min(COURT_END-W,x-410));
+}
+function thunderDefeated(){
+  return thunderSpawned-seventhEnemies.filter(e=>e.reinforcement&&e.hp>0).length;
+}
+function spawnThunderSoldier(){
+  const n=thunderSpawned++;
+  let side=n%2?1:-1;
+  const distance=[169,213,264,338,410][Math.floor(n/2)%5]+(n%2?0:22);
+  const center=player.x+12;
+  // When cornered, bring the second rank in from the open side.
+  if(center+side*distance<1370||center+side*distance>COURT_END-22)side=-side;
+  const x=center+side*distance;
+  const drop=[0,28,67,14,53,32,92,72,122,101][n%10];
+  const guard={id:'seven-thunder-'+n,reinforcement:true,kind:'thunder',x,y:430-drop,
+    dir:-side,min:x-14,max:x+14,hp:24,maxHp:24,damage:14,aggro:true,
+    ground:!drop,vy:0,landing:null,speed:107+n%4*9,strikeAt:0,readyAt:t+.75,
+    spellReadyAt:t+.85+(n*3%10)*.31,...heavenSword,reach:38+n%4*8,entryAt:t};
+  seventhEnemies.splice(-1,0,guard);
+  scatter(x,418-drop,16,['#aff5ff','#ffffdf','#659ada'],115);
+}
+function startSeventhRing(defeated=0){
   const boss=seventhEnemies.at(-1);
-  boss.hp=LINGGUAN_STALEMATE_HP;boss.x=1960;boss.y=430;boss.dir=-1;boss.boundUntil=0;
-  seventhRingAt=t;seventhRingWave=0;
+  seventhEnemies=seventhEnemies.filter(e=>!e.reinforcement);
+  for(const e of seventhEnemies)if(e!==boss)e.hp=0;
+  Object.assign(boss,{hp:LINGGUAN_HALF_HP,engaged:true,reinforced:false,boundUntil:0,strikeAt:0,whipAt:-Infinity});
+  seventhStrike=null;
+  seventhRingAt=t;
+  thunderSpawned=Math.max(0,Math.min(THUNDER_COUNT,Math.floor(defeated)||0));
+  nextThunderAt=t+.5;
   mode='play';$('touch').hidden=false;
-  checkpoint=seventhCourtCheckpoint=1630;
-  placePlayerOnGround(seventhCourt,checkpoint);cam=1110;
-  seventhQuest('三头六臂 · 跳跃避雷，或挥棒格挡');
+  checkpoint=seventhCourtCheckpoint=Math.min(COURT_END-40,Math.max(1372,player.x));
+  cam=seventhCamera(player.x);
+  scatter(boss.x,370,50,['#eeae55','#fff9c9'],140);
+  playBossGroundImpact('heaven');
+  for(let i=0;i<THUNDER_LIMIT&&thunderSpawned<THUNDER_COUNT;i++)spawnThunderSoldier();
+  seventhQuest('王灵官退阵 · 先击退三十六雷兵');
+  saveChapterSeven();
+}
+function updateSeventhRing(){
+  const defeated=thunderDefeated();
+  const living=thunderSpawned-defeated;
+  if(living<THUNDER_LIMIT&&thunderSpawned<THUNDER_COUNT&&t>=nextThunderAt){
+    spawnThunderSoldier();
+    nextThunderAt=t+.42;
+  }
+  $('questTitle').textContent='击退雷兵 · '+defeated+' / '+THUNDER_COUNT;
+  if(defeated<THUNDER_COUNT)return;
+  seventhRingAt=null;
+  seventhEnemies=seventhEnemies.filter(e=>!e.reinforcement);
+  const boss=seventhEnemies.at(-1);
+  const dir=player.x>COURT_END-315?1:-1;
+  Object.assign(boss,{reinforced:true,x:player.x+12-dir*245,dir,next:t+1.5,walkAmount:0});
+  scatter(boss.x,392,45,['#ffdb8c','#fff5d3'],123);
+  checkpoint=seventhCourtCheckpoint=Math.max(1372,Math.min(COURT_END-40,player.x));
+  seventhQuest('雷阵已破 · 再战王灵官');
   saveChapterSeven();
 }
 function updateSeventhBattle(dt){
@@ -9471,14 +9683,15 @@ function updateSeventhBattle(dt){
   const inRing=seventhRingAt!==null;
   const boss=seventhEnemies.at(-1);
   const guards=seventhEnemies.slice(0,-1);
-  const gateOpen=guards.every(enemy=>enemy.hp<=0);
-  const right=gateOpen?2046:1530;
+  const gateOpen=inRing||guards.every(enemy=>enemy.hp<=0);
+  const right=gateOpen?COURT_END-player.w:1530;
+  const left=gateOpen&&boss.engaged?1360:0;
   if(playerFrozen()){
     player.vx=0; jumpRequestedUntil=-1;
     moveOnPlatforms(seventhCourt,dt,right);
-  }else if(!updateTransformation(dt,seventhCourt))moveStaffPlayer(seventhCourt,dt,right,inRing?1360:0);
-  player.x=Math.max(inRing?1360:0,Math.min(player.x,right));
-  cam=inRing?1110:Math.max(0,Math.min(1110,player.x-345));
+  }else if(!updateTransformation(dt,seventhCourt))moveStaffPlayer(seventhCourt,dt,right,left);
+  player.x=Math.max(left,Math.min(player.x,right));
+  cam=seventhCamera(player.x);
   $('area').textContent=seventhArea();
   if(player.y>590){fallAndRespawn(seventhCourt);return;}
   const landing=player.ground&&seventhCourt.find(floor=>player.x>=floor.x&&player.x+player.w<=floor.x+floor.w&&player.y+player.h===floor.y);
@@ -9488,29 +9701,28 @@ function updateSeventhBattle(dt){
   }
   updateFifthGuards(dt,seventhCourt,guards);
   updateHeavenFireballs(dt,guards);
-  if(seventhBurn&&t>=seventhBurn.next){
-    if(t>=seventhBurn.end)seventhBurn=null;
-    else{hurtPlayer(5,true); seventhBurn.next+=.6;}
-  }
+  seventhBurn=tickPlayerBurn(seventhBurn);
   if(health<=0){loseLife(seventhCourt);return;}
   if(seventhRingAt!==null){
     updateSeventhRing();
     return;
   }
+  if(gateOpen&&!boss.reinforced&&boss.hp<=LINGGUAN_HALF_HP){
+    startSeventhRing();
+    return;
+  }
   if(gateOpen&&boss.hp<=LINGGUAN_STALEMATE_HP){
-    boss.hp=LINGGUAN_STALEMATE_HP; boss.y=430; boss.walkAmount=0;
     clearSeventhCombat();
-    seventhDialogue([
-      ['duel','通明殿 · 佑圣真君','王灵官的金鞭与那铁棒斗得难分高下。快发文雷府，调三十六员雷将来！'],
-      ['duel','孙悟空','前后左右都是兵刃？变！三个头，六条臂，俺这一根棒也变作三根！']
-    ],startSeventhRing);
+    hasStaff=false;
+    for(const id of ['health','stamina','staffButton','energy','spellButton','cloudButton','bindButton','cloneButton','giantStaffButton'])$(id).hidden=true;
+    startSeventhWager();
     return;
   }
   if(!gateOpen){
-    const left=guards.filter(guard=>guard.hp>0);
-    const target=left.reduce((a,b)=>Math.abs(a.x-player.x)<Math.abs(b.x-player.x)?a:b);
+    const remaining=guards.filter(guard=>guard.hp>0);
+    const target=remaining.reduce((a,b)=>Math.abs(a.x-player.x)<Math.abs(b.x-player.x)?a:b);
     const direction=player.x>target.x+75?'← 回身击退天兵':'击退守军 →';
-    $('questTitle').textContent=direction+'　余 '+left.length+' 人';
+    $('questTitle').textContent=direction+'　余 '+remaining.length+' 人';
   }
   if(gateOpen&&!boss.engaged){
     if(player.x<1330){$('questTitle').textContent='穿过云廊，向右到通明殿';return;}
@@ -9522,44 +9734,43 @@ function updateSeventhBattle(dt){
   }
   if(gateOpen&&boss.hp>0&&!enemyBound(boss)&&!seventhStrike){
     const gap=player.x+12-boss.x;
-    boss.dir=Math.sign(gap)||boss.dir;
+    if(!boss.strikeAt&&t-(boss.whipAt??-Infinity)>.94)boss.dir=Math.sign(gap)||boss.dir;
     if(boss.strikeAt){
       if(t>=boss.strikeAt){
         boss.strikeAt=0;
         playWeaponWhoosh(1.3);
-        if(Math.abs(gap)<94&&player.y>350)heavenPlayerHit(26);
+        if(gap*boss.dir>=-10&&gap*boss.dir<94&&player.y>350)heavenPlayerHit(lingguanDamage.melee);
       }
     }else if(Math.abs(gap)<365&&t>=boss.next&&transformedForm?.id!=='fly'){
-      if(!boss.skills.length)boss.skills=['lightning','melee','swords','leap'];
+      if(!boss.skills.length)boss.skills=['lightning','melee','swords','slam'];
       boss.walkAmount=0;
       const [pattern]=boss.skills.splice(Math.floor(Math.random()*boss.skills.length),1);
       boss.next=t+3.1;
       if(pattern==='melee'&&Math.abs(gap)<105){
         boss.strikeAt=t+.48;boss.whipAt=t;
       }
-      else if(pattern==='melee'||pattern==='leap'){
-        const x=Math.max(1380,Math.min(1995,player.x+12));
-        seventhStrike={pattern:'leap',at:t,from:boss.x,impacts:[{type:'震',x,at:t+.94,hit:false}]};
+      else if(pattern==='melee'||pattern==='slam'){
+        const x=Math.max(1370,Math.min(COURT_END-22,boss.x+boss.dir*Math.max(65,Math.abs(gap))));
+        seventhStrike={pattern:'slam',at:t,impacts:[{type:'震',x,at:t+.94,hit:false}]};
         noiseHit(.26,.17,1300,245);
       }else{
-        const types=pattern==='lightning'?['雷','雷','雷']:['火','冰','木','火','冰'];
-        const center=Math.max(1510,Math.min(1840,player.x+12));
+        const types=pattern==='lightning'?['雷','雷','雷']:['火','冰','木','金','土'];
+        const center=Math.max(1510,Math.min(COURT_END-162,player.x+12));
         seventhStrike={pattern,at:t,impacts:types.map((type,i)=>({
           type,x:center+(i-(types.length-1)/2)*76,at:t+1.25+i*.16,hit:false
         }))};
         chirp(218,650,.7,0,.16,'triangle');
       }
-    }else if(Math.abs(gap)>58&&Math.abs(gap)<400){
+    }else if(Math.abs(gap)>58&&transformedForm?.id!=='fly'&&t-(boss.whipAt??-Infinity)>.84){
       const before=boss.x;
-      boss.x=Math.max(1390,Math.min(2020,boss.x+boss.dir*106*dt));
+      boss.x=Math.max(1390,Math.min(COURT_END-42,boss.x+boss.dir*(Math.abs(gap)>360?238:106)*dt));
       boss.walkPhase+=Math.abs(boss.x-before)*.19;
       boss.walkAmount=1;
     }else boss.walkAmount=0;
   }
-  if(seventhStrike?.pattern==='leap'){
-    const u=heavenEase((t-seventhStrike.at)/.94);
-    boss.x=seventhStrike.from+(seventhStrike.impacts[0].x-seventhStrike.from)*u;
-    boss.y=430-132*Math.sin(Math.PI*u);
+  if(seventhStrike?.pattern==='slam'&&!seventhStrike.swung&&t-seventhStrike.at>=.72){
+    seventhStrike.swung=true;
+    playWeaponWhoosh(1.6);
   }
   if(seventhStrike){
     for(const impact of seventhStrike.impacts){
@@ -9574,56 +9785,26 @@ function updateSeventhBattle(dt){
         noiseHit(.22,.17,impact.type==='冰'?6200:1800,180);
         chirp(impact.type==='冰'?1190:388,160,.26,0,.14,'triangle');
       }
-      if(Math.abs(player.x+12-impact.x)<(impact.type==='木'||impact.type==='震'?68:43)&&player.y>330&&heavenPlayerHit(impact.type==='雷'?27:impact.type==='震'?35:22)){
-        if(impact.type==='火')seventhBurn={next:t+.6,end:t+2.5};
-        if(impact.type!=='火'){player.vx=0;slamActive=false;jumpRequestedUntil=-1;}
-        if(impact.type==='冰')frozenUntil=t+1.35;
-        if(impact.type==='木')woodBoundUntil=t+1.5;
+      if(Math.abs(player.x+12-impact.x)<(impact.type==='震'?68:38)&&player.y>330&&heavenPlayerHit(lingguanDamage[seventhStrike.pattern])){
+        if(impact.type==='火')seventhBurn={next:t+1,ticks:3};
+        if(impact.type==='冰'||impact.type==='木'){
+          player.vx=0;slamActive=false;jumpRequestedUntil=-1;
+          if(impact.type==='冰')frozenUntil=t+2;
+          else nezhaDazeUntil=t+1.5;
+        }
+        if(impact.type==='金')player.x=Math.max(1360,Math.min(COURT_END-player.w,player.x+boss.dir*100));
+        if(impact.type==='土')frostSlowUntil=t+3;
       }
     }
     if(t>seventhStrike.impacts.at(-1).at+.6)seventhStrike=null;
   }
 }
-function updateSeventhRing(){
-  const age=t-seventhRingAt;
-  $('questTitle').textContent='守阵 '+Math.max(0,Math.ceil(SEVENTH_RING_DURATION-age))+' 秒 · 跳跃或挥棒挡雷';
-  if(seventhStrike){
-    const impact=seventhStrike.impacts[0];
-    if(t>=impact.at&&!impact.hit){
-      impact.hit=true;
-      strikeHeavenLightning([impact.x],430);
-      const canParry=t-swingAt>=0&&t-swingAt<.34;
-      if(Math.abs(player.x+12-impact.x)<35&&player.y+player.h>396){
-        if(canParry){
-          scatter(impact.x,400,21,['#fff2c6','#e1aa64'],90);
-          toast('金箍棒架开雷击');
-        }else heavenPlayerHit(19);
-      }
-    }
-    if(t>impact.at+.43)seventhStrike=null;
-  }
-  if(health<=0){loseLife(seventhCourt);return;}
-  if(age>=SEVENTH_RING_DURATION){
-    clearSeventhCombat();
-    hasStaff=false; seventhRingAt=null;
-    for(const id of ['health','stamina','staffButton','energy','spellButton','cloudButton','bindButton','cloneButton','giantStaffButton'])$(id).hidden=true;
-    startSeventhWager();
-    return;
-  }
-  if(!seventhStrike&&age>=.25+seventhRingWave*2.05){
-    seventhRingWave++;
-    seventhStrike={pattern:'ring',at:t,impacts:[{
-      type:'雷',x:Math.max(1350,Math.min(2020,player.x+12)),at:t+.78,hit:false
-    }]};
-    chirp(320,780,.23,0,.12,'triangle');
-  }
-}
-const seventhElements={震:'#f5d295',火:'#ff8849',冰:'#94dfff',木:'#91cb65',雷:'#b6daff'};
+const seventhElements={震:'#f5d295',火:'#ff8849',冰:'#94dfff',木:'#91cb65',雷:'#b6daff',金:'#ffde72',土:'#e8a06b'};
 function startSeventhWager(){
   seventhPhase='intro'; seventhX=0; seventhY=300;cam=0;
   saveChapterSeven();
   seventhDialogue([
-    ['ring','灵霄殿外 · 雷部众将','三条棒舞得风车一般！我们三十六人，只围得住他，却近不了身！'],
+    ['ring','灵霄殿外 · 雷部众将','那猴王只凭一根金箍棒，便冲破了我们三十六人的雷阵！王灵官还在殿前苦战，快去报与陛下！'],
     ['order','玉帝','殿外喊杀声越来越近了。游奕灵官、翊圣真君，二位速往西天，替朕请佛老救驾！'],
     ['journey','西去灵山','二圣驾云赶到雷音宝刹，向四金刚、八菩萨行礼，请他们通报。'],
     ['temple','如来','玉帝有何事，劳二位远来？'],
@@ -10451,10 +10632,14 @@ function sevenFeast(){
   sevenMotes(0,0,960,403,41,'#ffecb1',-.084);
 }
 function drawLingguan(boss,x){
-  const age=t-(boss.whipAt??-Infinity),casting=!!seventhStrike&&seventhStrike.pattern!=='ring';
-  const windup=heavenEase(age/.31)-heavenEase((age-.31)/.17);
-  const swing=heavenEase((age-.31)/.17)-heavenEase((age-.49)/.47);
-  const cast=casting?Math.min(heavenEase((t-seventhStrike.at)/.35),heavenEase((seventhStrike.impacts.at(-1).at+.55-t)/.55)):0;
+  const slam=seventhStrike?.pattern==='slam';
+  const age=t-(slam?seventhStrike.at:boss.whipAt??-Infinity);
+  const raise=slam ? .72 : .31, hit=slam ? .94 : .48;
+  const fall=heavenEase((age-raise)/(hit-raise));
+  const recover=heavenEase((age-hit-.055)/(slam ? .49 : .4));
+  const windup=heavenEase(age/raise)*(1-fall);
+  const swing=fall*(1-recover);
+  const cast=seventhStrike&&!slam?Math.min(heavenEase((t-seventhStrike.at)/.35),heavenEase((seventhStrike.impacts.at(-1).at+.55-t)/.55)):0;
   const gait=Math.sin(boss.walkPhase)*boss.walkAmount;
   sevenAt(x,boss.y,1,boss.dir);
   const red='#bf4536',gold='#eda94e',light='#ffe09a',ink='#252039';
@@ -10464,8 +10649,9 @@ function drawLingguan(boss,x){
     rect(foot-6,-16-lift,13,8,'#555372');rect(foot-6,-10-lift,13,3,gold);
     rect(foot-7,-6-lift,18,6,ink);rect(foot-6,-2-lift,17,2,gold);
   }
-  ctx.translate(0,-29-Math.abs(gait)*2+windup*3);
-  ctx.rotate(-windup*.23+swing*.35-cast*.13);
+  const lean=-windup*.23+swing*.35-cast*.13;
+  const hipY=-29-Math.abs(gait)*2+windup*3+swing*4;
+  ctx.save();ctx.translate(0,hipY);ctx.rotate(lean);
   const flutter=Math.sin(t*6)*6;
   poly([[-13,-38],[-47,-36],[-65,-18+flutter],[-47,-22+flutter],[-63,6+flutter],[-19,15],[0,-18]],'#7b263c');
   poly([[-16,-29],[-44,-29],[-53,-19+flutter],[-25,-23],[-48,5+flutter],[-16,-4]],red);
@@ -10503,39 +10689,52 @@ function drawLingguan(boss,x){
   rect(-16,-65,33,4,'#8a3934');rect(-14,-65,27,2,light);
   poly([[-5,-69],[0,-78],[7,-69],[1,-64]],'#226c76');
   poly([[0,-81],[-7,-89],[-23,-92+flutter],[-33,-87+flutter],[-18,-98+flutter],[-3,-93],[4,-80]],red);
-  sevenAt(18,-30,1,1,-.44*windup-.75*swing-1.1*cast);
-  rect(-5,-3,13,24,ink);rect(-3,-1,9,15,red);rect(-5,12,14,5,gold);
-  ctx.translate(4,18);ctx.rotate(.48-1.68*windup+1.72*swing+.9*cast);
-  rect(-3,-58,6,70,'#764034');
-  for(let i=0;i<8;i++){
-    const w=2+i*.33,y=-61+i*6;
-    rect(-w,y,2*w,5,gold);rect(-w,y,w,4,light);rect(-w,y+4,2*w,1,'#b06536');
+  ctx.restore();
+  // The grip follows the shoulder. Lock the tip, not the actor, to the marked tile.
+  const sx=17*Math.cos(lean)+29*Math.sin(lean),sy=hipY+17*Math.sin(lean)-29*Math.cos(lean);
+  const hx=sx+10-12*windup+14*swing+4*cast, hy=sy+18-43*windup-32*cast+3*swing+gait*3;
+  const elbowX=sx+11+7*windup, elbowY=sy+15-20*windup;
+  drawBracedArm(sx,sy,elbowX,elbowY,hx,hy,ink,red,gold);
+  const dx=slam?(seventhStrike.impacts[0].x-boss.x)*boss.dir-hx:58;
+  const dy=slam?430-boss.y-hy:12;
+  const rest=.38+.05*gait;
+  const angle=rest-(slam?1.22:1.48)*windup+(Math.atan2(dx,-dy)-rest)*swing-.6*cast;
+  const extent=Math.hypot(dx,dy);
+  const stretch=slam?heavenEase(age/raise)*(1-recover):swing;
+  const length=65+(extent-65)*stretch;
+  if(fall>0&&recover<.4){
+    for(let j=1;j<=5;j++){
+      const a=angle-j*.09*(1-recover);
+      const tip=[hx+Math.sin(a)*length,hy-Math.cos(a)*length];
+      poly([[hx,hy],tip,[hx+Math.sin(a+.09)*length,hy-Math.cos(a+.09)*length]],'#ffd47142');
+    }
   }
-  rect(-7,-12,14,4,light);rect(-4,-4,8,8,'#ed9b69');rect(-4,10,8,4,gold);
-  if(cast>.1||windup>.2)glow(0,-57,27,'#fff599cc');
+  sevenAt(hx,hy,1,1,angle);
+  rect(-3,-15,6,30,'#733136');rect(-5,10,10,5,gold);
+  rect(-4,-length,8,length-13,ink);
+  const unit=(length-13)/10;
+  for(let i=0;i<10;i++){
+    const w=3+i*.24+windup,yy=-length+i*unit;
+    rect(-w,yy,2*w,unit-1,gold);rect(-w,yy,w,unit-1,light);
+    rect(-w,yy+unit-2,2*w,1,'#9f5430');
+    rect(-w+1,yy,1,unit-1,'#fffbd8');
+  }
+  rect(-9,-15,18,4,light);rect(-5,-4,10,8,'#ed9b69');rect(-4,-3,8,2,light);
+  if(cast>.1||windup>.2)glow(0,-length,27,'#fff599cc');
   ctx.restore();ctx.restore();
 }
-function sevenAspect(x,y,s,face){
-  sevenAt(x,y,s,face);
-  for(let i=-1;i<=1;i++){
-    const a=t*(t-swingAt<.34?14:4.3)+i*Math.PI/3;
-    sevenAt(0,-17,1,1,a);
-    rect(-4,-26,8,52,'#a74e36');rect(-3,-24,6,48,'#f5c76e');
-    drawStaffShaft(-51,102);
-    for(const d of [-1,1]){
-      rect(-5,21*d-3,10,7,'#bd7443');rect(-4,21*d-2,7,4,'#ffe5a6');
-      rect(-3,46*d,10,2,'#ffe576a1');
-    }
+function drawBracedArm(x,y,ex,ey,hx,hy,ink,cloth,trim){
+  for(const [ax,ay,bx,by] of [[x,y,ex,ey],[ex,ey,hx,hy]]){
+    const len=Math.hypot(bx-ax,by-ay);
+    sevenAt(ax,ay,1,1,Math.atan2(ay-by,ax-bx)+Math.PI/2);
+    rect(-5,-3,10,len+6,ink);
+    rect(-4,-2,8,len+3,cloth);
+    rect(-4,len-4,8,3,trim);
+    rect(-3,0,2,len-2,'#fff2c656');
     ctx.restore();
   }
-  // Only the heads are repeated, all six arms pivot around one torso.
-  for(const d of [-1,1]){
-    ctx.save();ctx.beginPath();ctx.rect(16*d-16,-53,32,34);ctx.clip();
-    monkey(16*d,-36,d,false,.79,false,true);ctx.restore();
-  }
-  monkey(0,-38,1,false,1,false,true);
-  ctx.restore();
 }
+
 function sevenGenerals(cx,y){
   for(let rank=2;rank>=0;rank--)for(const d of [-1,1]){
     for(let j=0;j<6;j++){
@@ -10586,7 +10785,6 @@ function drawCloudPlatforms(c,route){
 function drawSeventhBattle(){
   drawSeventhCourtScenery(cam);
   const boss=seventhEnemies.at(-1),ring=seventhRingAt!==null;
-  if(ring)sevenGenerals(500,354);
   if(!boss.engaged&&seventhEnemies.slice(0,-1).some(guard=>guard.hp>0)){
     for(let i=0;i<4;i++)rect(1554-cam+i*4,322+i*7,2,108-i*7,'#fee29699');
     drawBodhiLabel('守军未退',1558-cam,311);
@@ -10594,25 +10792,41 @@ function drawSeventhBattle(){
   for(const enemy of seventhEnemies){
     if(enemy.hp<=0)continue;
     if(enemy===boss){
+      if(ring)continue;
       const x=enemy.x-cam;
       drawBossAura(x,385,70,'#f6ae5c66',t);
       contactShadow(x,430,70);
       drawLingguan(enemy,x);
-      if(!ring&&x>-30&&x<W+30){
+      if(x>-30&&x<W+30){
         const bx=Math.max(90,Math.min(W-90,x)),by=enemy.y-145;
         rect(bx-79,by-20,158,28,'#271f30ed');rect(bx-78,by-20,156,1,'#ffc078');
         ctx.save();ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffe6aa';
         ctx.fillText('小首领 · 王灵官  '+healthText(enemy.hp)+'/250',bx,by-4);ctx.restore();
         rect(bx-74,by,148,4,'#634143');rect(bx-74,by,148*enemy.hp/250,4,'#fd6949');
       }
-    }else drawFifthGuard(enemy,cam);
+    }else{
+      if(enemy.reinforcement&&t-enemy.entryAt<.45){
+        const x=enemy.x-cam, u=(t-enemy.entryAt)/.45;
+        glow(x,enemy.y-32,55*(1-u),'#aff5ff');
+        const y=enemy.y-30;
+        poly([[x-2,y],[x-16,y-30],[x-6,y-26],[x+3,y-87],[x+2,y-20],[x-9,y-25]],'#d0f6ffb9');
+        drawBossImpactRing(x,430,enemy.entryAt,42,'#adf5ff');
+      }
+      drawFifthGuard(enemy,cam,enemy.reinforcement?'#92e6ff':'#eadcb8');
+    }
   }
   drawHeavenGuardSpells(cam);
   if(seventhStrike){
     for(const impact of seventhStrike.impacts){
       const x=impact.x-cam, color=seventhElements[impact.type], left=impact.at-t;
       if(left>0){
-        rect(x-42,425,84,3,color);
+        const radius=impact.type==='震'?68:38;
+        rect(x-radius,425,2*radius,3,color);
+        if(impact.type==='震'){
+          const u=heavenEase(1-left/.94);
+          rect(x-radius,426,2*radius*u,3,'#e04a26');
+          for(const d of [-1,1])poly([[x+d*radius,422],[x+d*radius-5,412],[x+d*radius+5,412]],'#f46b34');
+        }
         if(seventhStrike.pattern==='swords'){
           const y=142+283*heavenEase((.38-left)/.38);
           glow(x,y,36,color);
@@ -10622,6 +10836,7 @@ function drawSeventhBattle(){
           rect(x-13,y-49,26,4,'#ebc882');
           rect(x-2,y-66,4,16,'#594350');rect(x-4,y-69,8,5,'#f4bd5e');
           rect(x-3,y-51,6,7,color);
+          drawBodhiLabel(impact.type,x,y-82);
           sevenMotes(x-19,y-66,37,70,11,color,.95);
         }
       }else if(left>-.5){
@@ -10633,6 +10848,13 @@ function drawSeventhBattle(){
         }else if(impact.type==='火')drawNezhaFlameTongue(x,429,65,70,2);
         else if(impact.type==='冰'){
           for(let i=-2;i<=2;i++)poly([[x+i*15-8,429],[x+i*14,375+Math.abs(i)*8],[x+i*15+8,429]],'#afebff');
+        }else if(impact.type==='金'||impact.type==='土'){
+          const metal=impact.type==='金';
+          for(let i=-3;i<=3;i++){
+            const xx=x+i*10, peak=428-(metal?60:37)*Math.sin(-left*Math.PI*2)+Math.abs(i)*4;
+            poly([[xx-8,430],[xx+i*5,peak],[xx+9,430]],color);
+            poly([[xx,430],[xx+i*5,peak],[xx+9,430]],metal?'#fffecc':'#885142');
+          }
         }else for(let i=-2;i<=2;i++){
           const height=18+heavenEase(-left/.22)*(48-Math.abs(i)*8);
           poly([[x+i*14-7,430],[x+i*13+7,430-height*.55],[x+i*11,430-height],[x+i*13+13,430-height*.58],[x+i*14+6,430]],'#5fa348');
@@ -10641,13 +10863,13 @@ function drawSeventhBattle(){
     }
   }
   if(transformedForm)drawTransformation(cam);
-  else if(ring)sevenAspect(player.x+12-cam,player.y+34,powerUpActive()?1.7:1.1,player.face);
   else{
     if(player.ground)contactShadow(player.x+12-cam,player.y+34,35);
     drawPlayerMonkey(player.x+12-cam,player.y,player.face,Math.abs(player.vx)>0,1,false,true);
     drawStaff(cam);
   }
-  if(seventhBurn)drawNezhaFlameTongue(player.x+12-cam,player.y+33,34,45,1);
+  drawNezhaBurn(cam,seventhBurn);
+  if(t<nezhaDazeUntil)drawStunnedWukong(cam,nezhaDazeUntil);
   if(t<frozenUntil)drawFrozenWukong(cam);
   if(t<woodBoundUntil){
     const x=player.x+12-cam;
@@ -10686,7 +10908,7 @@ function sevenAudienceOutside(){
     const release=shot==='ring'?0:heavenEase(age/1.3);
     ctx.save();ctx.globalAlpha*=1-.85*release;sevenGenerals(465,357);ctx.restore();
     if(shot==='truce')sevenBuddha(711,410-33*(1-release),1.05);
-    sevenAspect(465-178*release,434,1.72,1);
+    drawStoryMonkey(465-178*release,434,1,1.72,0,true);
     return;
   }
   const hand=['palm','onPalm','print','escape','return'].includes(shot);
