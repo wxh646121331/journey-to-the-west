@@ -80,7 +80,7 @@ const THRONE_X=3375;
 let seatedAt=null;
 const followerStarts=[1845,1890,1950];
 const followers=followerStarts.map(x=>({x,y:418,vy:0,ground:true,face:1,moving:false,landing:null}));
-let escort=false, afterTalk=null, birdAt=0, stepAt=0, water=null, noiseBuffer=null;
+let escort=false, afterTalk=null, stepAt=0, noiseBuffer=null;
 let mode='cover',paused=false,t=0,last=0,cam=0,storyIndex=0,score=0,activeQuiz=null,quizDone=false,burst=0,checkpoint=90,found=false,challenged=false,ending=false,muted=false,audio=null,toastUntil=0,saveTime=0;
 let jumpRequestedUntil=-1, death=null, airJumpReady=false, airFlipAt=-Infinity;
 const keys=new Set(),player={x:90,y:360,vx:0,vy:0,w:23,h:34,ground:false,face:1};
@@ -455,7 +455,6 @@ if(mode==='burst'){
     for(let i=1;i<=9;i++){
       noiseHit(.07+i*.013,.24-i*.018,2500-i*185,190,i*.048);
     }
-    entranceMusic();
   }
   burst+=dt;if(burst>3.7)beginPlay();return;}if(mode!=='play')return;const p=player;updateRun(dt);const wasGrounded=p.ground,oldX=p.x;p.x=Math.max(0,Math.min(3430,p.x+p.vx*dt));if(!challenged&&p.x>2245){p.x=2245;if(oldX<2245)toast('先和猴群交谈，完成瀑布前的约定。');}
 if(escort)moveFollowers(dt);
@@ -489,7 +488,6 @@ function outdoorWind(){
   if(chapter===4)return ['clouds','escape','giant','nezha'].includes(fourthScene);
   return ['garden','gate','alchemyRoad','duel','invasion'].includes(fifthScene);
 }
-let windSoundAt=0;
 function drawWindGrass(x,y,width){
   const start=Math.max(0,Math.floor(-x/13)*13);
   const end=Math.min(width,W-x+13);
@@ -760,7 +758,7 @@ function gameAudioOutput(){
   }
   return gameAudioBus??audio.destination;
 }
-function noiseHit(duration,volume,frequency,endFrequency=frequency,delay=0){
+function noiseHit(duration,volume,frequency,endFrequency=frequency,delay=0,output=null,attack=.015){
   if(muted||!audio||audio.state!=='running')return;
   const source=audio.createBufferSource();
   source.buffer=makeNoise();
@@ -771,16 +769,16 @@ function noiseHit(duration,volume,frequency,endFrequency=frequency,delay=0){
   filter.frequency.exponentialRampToValueAtTime(endFrequency,now+duration);
   const gain=audio.createGain();
   gain.gain.setValueAtTime(.001,now);
-  gain.gain.linearRampToValueAtTime(volume,now+.015);
+  gain.gain.linearRampToValueAtTime(volume,now+Math.min(attack,duration*.8));
   gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-  source.connect(filter).connect(gain).connect(gameAudioOutput());
+  source.connect(filter).connect(gain).connect(output??gameAudioOutput());
   source.start(now,Math.random());
   source.stop(now+duration);
 }
 function footstep(landing=false){
   noiseHit(landing?.14:.095,landing?.19:.12,420+Math.random()*330,130);
 }
-function chirp(from,to,duration,delay,volume,type='sine'){
+function chirp(from,to,duration,delay,volume,type='sine',output=null){
   if(muted||!audio||audio.state!=='running')return;
   const now=audio.currentTime+delay;
   const voice=audio.createOscillator();
@@ -791,7 +789,7 @@ function chirp(from,to,duration,delay,volume,type='sine'){
   gain.gain.setValueAtTime(.001,now);
   gain.gain.linearRampToValueAtTime(volume,now+duration*.24);
   gain.gain.exponentialRampToValueAtTime(.001,now+duration);
-  voice.connect(gain).connect(gameAudioOutput());
+  voice.connect(gain).connect(output??gameAudioOutput());
   voice.start(now);
   voice.stop(now+duration);
 }
@@ -876,71 +874,221 @@ function playErlangSkillCue(kind,giant){
       chirp(giant?150:310,83,.21,.025,.10,'triangle');
   }
 }
-function entranceMusic(){
-  // A low drone and a sparse pentatonic motif accompany the stone monkey's entrance.
-  chirp(98,98,2.4,.48,.075);
-  chirp(146.83,146.83,2.15,.6,.035);
-  const melody=[196,220,261.63,293.66,261.63,392];
-  melody.forEach((note,i)=>{
-    const delay=.48+i*.33;
-    chirp(note*1.012,note,.31,delay,.10,'triangle');
-    chirp(note*2,note*2,.15,delay,.025);
-  });
-}
 function chatter(){
   for(let i=0;i<6;i++)chirp(230+Math.random()*150,120+Math.random()*190,.09+i%2*.07,i*.13,.035,'triangle');
 }
-function updateAmbience(){
-  if(!audio||audio.state!=='running')return;
-  if(!water&&!muted){
-    const source=audio.createBufferSource();
+// Music follows the live opponent. A route can also contain ordinary guards,
+// a challenge dialogue, or a reward pickup with no boss left to fight.
+function activeBossScore(){
+  if(mode!=='play'||paused||muted||health<=0)return null;
+  if(chapter===4){
+    if(fourthScene==='escape'&&heavenBossEngaged&&heavenGuards.at(-1)?.hp>0)return 'heaven';
+    if(fourthScene==='giant'&&giantBoss?.hp>0)return 'giant';
+    if(fourthScene==='nezha'&&!fourthLootSequence&&nezhaBoss?.hp>0)return 'nezha';
+  }
+  if(chapter===5&&fifthScene==='invasion'&&!mansionLoot&&invasionEnemies.some(enemy=>enemy.hp>0))
+    return armyGroupIndex()===2?'kings':'stars';
+  if(chapter===6&&fifthScene==='duel'&&erlangBoss?.hp>0&&!erlangBoss.playerReachedThreshold)return 'erlang';
+  if(chapter===7&&seventhPhase==='battle'&&seventhRingAt===null){
+    const boss=seventhEnemies.at(-1);
+    if(boss?.engaged&&boss.hp>LINGGUAN_STALEMATE_HP&&seventhEnemies.every(enemy=>enemy===boss||enemy.hp<=0))
+      return 'lingguan';
+  }
+  return null;
+}
+
+// Shots override the route beneath a cutscene (for instance, the court
+// flashback while the chapter's saved location is still the furnace).
+const shotAmbience={
+  alliance:'cave',edict:'cave',flag:'cave',return:'cave',refusal:'cave',
+  challenge:'field',victory:'field',vanguard:'field',duel:'field',river:'field',
+  orchard:'garden',arrival:'banquet',scout:'banquet',imprison:'furnace',consult:'furnace',
+  prisoner:'clouds',escort:'clouds',corridor:'clouds'
+};
+function ambientScene(){
+  if(muted||paused||['cover','end','dying','gameover'].includes(mode))return null;
+  if(mode==='voyage')return 'coast';
+  if(mode==='underworldDescent')return 'underworld';
+  if(skyShot)return shotAmbience[skyShot]??'court';
+  if(chapter===7){
+    if(seventhShot==='report'||seventhShot==='order')return 'court';
+    if(seventhShot==='temple')return 'hall';
+    if(seventhShot==='execution'||seventhShot==='journey')return 'clouds';
+    if(seventhPhase==='execution'||seventhRooms.includes(seventhPhase))return 'furnace';
+    if(seventhFlights.includes(seventhPhase)||seventhPhase==='pillars')return 'flight';
+    if(seventhPhase==='feast')return 'banquet';
+    if(seventhPhase==='embers')return seventhImpact?'furnace':'field';
+    if(seventhPhase==='fall')return seventhImpact?'field':'flight';
+    if(['seal','epilogue'].includes(seventhPhase))return 'field';
+    return 'clouds';
+  }
+  const scene=pauseScene();
+  if(['escape','gate','alchemyRoad'].includes(scene))return 'clouds';
+  if(['giant','nezha','invasion','duel'].includes(scene))return 'field';
+  return scene;
+}
+
+// Each layer has a filter cutoff (Hz) and gain. A separate clock per
+// texture keeps gusts, bird calls, surf and crackling from falling in sync.
+const ambientLayers={
+  stream:[2450,.031], wind:[430,.043], trees:[3200,.009], falls:[1150,.082],
+  surf:[800,.044], deep:[320,.068], embers:[540,.048], draft:[470,.022],
+  sky:[680,.048], rush:[940,.078], rain:[6200,.027]
+};
+const soundscapes={
+  mountain:['stream','wind','trees','birds'], cave:['falls','drops'], bridge:['falls','stream','drops'],
+  coast:['wind','surf'], shore:['wind','trees','birds'], hall:['draft','wood'],
+  sea:['deep','bubbles'], palace:['deep','bubbles','drops'],
+  underworld:['embers','lava'], tribunal:['draft','lava'],
+  clouds:['sky','banner'], stable:['draft','hooves'], field:['wind','trees'],
+  garden:['draft','trees','petals'], court:['draft','banner'], banquet:['draft','cups'],
+  alchemy:['draft','fire'], furnace:['embers','fire'], flight:['rush']
+};
+let environment=null;
+function fadeChannel(channel,seconds){
+  const now=audio.currentTime;
+  channel.output.gain.setTargetAtTime(0,now,seconds/6);
+  for(const layer of channel.layers??[])layer.source?.stop(now+seconds);
+}
+function startEnvironment(scene,raining){
+  const output=audio.createGain();
+  output.gain.value=0;
+  output.connect(gameAudioOutput());
+  const layers=[];
+  const textures=raining?[...soundscapes[scene],'rain']:soundscapes[scene];
+  for(const name of textures){
+    const layer={name,next:t+.35+Math.random()*1.5};
+    layers.push(layer);
+    const params=ambientLayers[name];
+    if(!params)continue;
+    const source=audio.createBufferSource(),filter=audio.createBiquadFilter(),gain=audio.createGain();
     source.buffer=makeNoise();
     source.loop=true;
-    const filter=audio.createBiquadFilter();
+    source.playbackRate.value=.88+Math.random()*.2;
     filter.type='lowpass';
-    filter.frequency.value=930;
-    water=audio.createGain();
-    water.gain.value=0;
-    source.connect(filter).connect(water).connect(audio.destination);
-    source.start();
+    filter.frequency.value=params[0];
+    gain.gain.value=params[1];
+    source.connect(filter).connect(gain).connect(output);
+    source.start(audio.currentTime,Math.random()*1.9);
+    Object.assign(layer,{source,filter,gain,phase:Math.random()*6});
   }
-  const quiet=muted||paused||mode==='dying'||mode==='gameover';
-  if(chapter===7&&!quiet)updateSeventhAudio();
-  if(!quiet&&mode==='play'&&outdoorWind()&&t>=windSoundAt){
-    windSoundAt=t+8+Math.random()*8;
-    noiseHit(1.3,.023,840,260);
-    noiseHit(.95,.015,1250,470,.38);
-  }
-  if(!quiet&&chapter===5&&mode==='play'&&fifthScene==='invasion')updateArmyMusic();
-  if(!quiet&&chapter===6&&mode==='play'&&fifthScene==='duel')updateErlangMusic();
-  updateNezhaFireBed(!quiet&&chapter===4&&mode==='play'&&fourthScene==='nezha');
-  if(!quiet&&chapter===4&&mode==='play'&&((fourthScene==='escape'&&heavenBossEngaged&&heavenGuards.at(-1)?.hp>0)||(fourthScene==='giant'&&giantBoss?.hp>0)||(fourthScene==='nezha'&&nezhaBoss?.hp>0))){
-    updateFourthBossMusic();
-  }
-  const inHeaven=skyShot?
-    !!courtParties[skyShot]||['prisoner','escort','corridor','imprison','consult','orchard','scout','arrival'].includes(skyShot):
-    chapter===7||(chapter>=5&&!['invasion','duel'].includes(fifthScene))||(chapter===4&&['clouds','stable','escape'].includes(fourthScene));
-  const inThird=chapter===3&&!['cover','end'].includes(mode);
-  const sea=inThird&&thirdScene==='palace';
-  const lava=inThird&&thirdScene==='underworld';
-  const distance=mode==='play'||mode==='talk'?Math.abs(player.x-2317):700;
-  water?.gain.setTargetAtTime(quiet||inHeaven?0:sea?.028:lava?.016:.018+.13*Math.max(0,1-distance/950),audio.currentTime,.2);
-  if(!quiet&&(sea||lava)&&t>=ambienceAt){
-    ambienceAt=t+(sea?.48:1.35)+Math.random()*(sea?1.1:2.2);
-    if(sea){
-      for(let i=0;i<3;i++)chirp(230+i*95,530+i*125,.10,i*.09,.038);
-    }else{
-      noiseHit(.65,.12,300,70);
-      chirp(90,47,.48,.09,.07);
-      noiseHit(.13,.055,1900,210,.28);
+  return {scene,raining,output,layers,next:t};
+}
+function ambientEvent(name,scene,out){
+  const noise=(length,level,from,to,delay=0,attack=.012)=>noiseHit(length,level,from,to,delay,out,attack);
+  const call=(from,to,length,delay,level)=>chirp(from,to,length,delay,level,'sine',out);
+  const random=(min,max)=>min+Math.random()*(max-min);
+  switch(name){
+    case 'birds':{
+      const pitch=random(1640,2480);
+      for(let i=0,count=Math.random()<.5?2:4;i<count;i++){
+        const f=pitch*random(.94,1.12),at=i*.155;
+        call(f,f*1.37,.075,at,.018);
+        call(f*1.37,f*random(.74,1.12),.09,at+.056,.014);
+      }
+      return random(3.8,8.8);
     }
-  }
-  if(!quiet&&!inHeaven&&!sea&&!lava&&t>birdAt&&player.x<2430){
-    birdAt=t+3+Math.random()*6;
-    chirp(1900,2900,.09,0,.024);
-    chirp(2850,2050,.13,.15,.021);
+    case 'drops':{
+      const f=random(540,1020);
+      call(f,f*1.62,.09,0,.024);
+      call(f,f*1.6,.15,.14,.007);
+      return random(1.4,4.6);
+    }
+    case 'bubbles':
+    case 'stream':{
+      const submerged=name==='bubbles';
+      for(let i=0;i<4;i++){
+        const f=submerged?random(145,440):random(480,1180);
+        call(f,f*random(1.5,2.2),submerged ? .12 : .045,i*random(.06,.15),submerged ? .022 : .005);
+      }
+      return submerged?random(.65,2.1):random(.24,.65);
+    }
+    case 'lava':
+      noise(.68,.16,350,62,0,.1);call(105,42,.41,.08,.052);
+      noise(.16,.06,2300,190,.28);
+      return random(.85,2.7);
+    case 'fire':
+      noise(.82,scene==='furnace' ? .099 : .046,820,280,0,.21);
+      for(let i=0;i<4;i++)noise(random(.03,.09),random(.026,.057),random(2200,5300),510,random(0,.63),.003);
+      return random(.38,.94);
+    case 'hooves':
+      for(const delay of [0,.19]){
+        noise(.13,.18,800,160,delay);call(147,67,.09,delay,.052);
+      }
+      noise(.63,.065,1740,350,.55,.14);
+      return random(3.2,6.7);
+    case 'wood':
+      noise(.48,.067,540,195,0,.14);noise(.1,.047,1170,210,.31);
+      return random(5,10);
+    case 'cups':{
+      const f=random(2150,2750);
+      noise(.052,.038,5200,680);call(f,f*.99,.17,0,.011);call(f*1.56,f*1.54,.12,0,.005);
+      return random(4,8);
+    }
+    case 'banner':
+      for(const delay of [0,.09,.27])noise(.19,.036,1520,330,delay,.047);
+      return random(3,7);
+    case 'surf':
+      noise(3.3,.13,830,2600,0,1.32);noise(2.1,.041,3700,740,1.22,.44);
+      return random(3.5,5.7);
+    case 'petals':
+      for(let i=0;i<6;i++)noise(random(.09,.28),.017,5100,1600,random(0,.9),.055);
+      return random(1.7,4.5);
+    case 'trees':
+      noise(2.8,.032,1700,4300,0,1.13);
+      return random(3,7);
   }
 }
+function updateEnvironment(scene,inBattle){
+  const raining=!!scene&&isNoonRain();
+  if(environment&&(environment.scene!==scene||environment.raining!==raining)){
+    fadeChannel(environment,scene ? .46 : .08);
+    environment=null;
+  }
+  if(!scene)return;
+  environment??=startEnvironment(scene,raining);
+  const mix=environment;
+  if(t<mix.next)return;
+  mix.next=t+.09;
+  const now=audio.currentTime;
+  mix.output.gain.setTargetAtTime(inBattle ? .42 : 1,now,.13);
+  for(const layer of mix.layers){
+    const {name,phase}=layer;
+    if(layer.source){
+      const [hz,level]=ambientLayers[name];
+      const gust=.5+.3*Math.sin(t*.83+phase)+.2*Math.sin(t*1.57+phase);
+      if(['wind','sky','rush','draft'].includes(name)){
+        layer.filter.frequency.setTargetAtTime(hz*(.72+.95*gust),now,.23);
+        layer.gain.gain.setTargetAtTime(level*(.52+gust),now,.2);
+      }else if(name==='stream'||name==='falls'){
+        const proximity=chapter===1?Math.max(0,1-Math.abs(player.x-2317)/930):0;
+        layer.gain.gain.setTargetAtTime(level*(.9+.2*gust)+.103*proximity,now,.2);
+      }
+    }
+    if(t>=layer.next){
+      const interval=ambientEvent(name,scene,mix.output);
+      layer.next=interval===undefined?Infinity:t+interval;
+    }
+  }
+}
+function updateAmbience(){
+  if(!audio||audio.state!=='running')return;
+  const style=activeBossScore();
+  if(bossScoreVoice&&bossScoreVoice.style!==style){
+    fadeChannel(bossScoreVoice,.08);
+    bossScoreVoice=null;
+  }
+  if(style)playBossScore(style);
+  const scene=ambientScene();
+  updateEnvironment(scene,!!style);
+  updateNezhaFireBed(scene&&chapter===4&&mode==='play'&&fourthScene==='nezha');
+  if(scene&&chapter===7&&seventhPhase==='battle'&&mode==='play'&&t>=seventhSoundAt){
+    seventhSoundAt=t+.46;
+    if(seventhEnemies.some(enemy=>enemy.hp>0&&enemy.walkAmount>.3&&Math.abs(enemy.x-player.x)<165))
+      noiseHit(.11,.055,1070,220);
+  }
+}
+
 
 const particles=[];
 const effectRings=[];
@@ -1147,7 +1295,7 @@ function drawAtmosphere(){
 }
 function frame(now){const dt=Math.min(.032,(now-last)/1000||.016);last=now;if(!paused)t+=dt;update(dt);ctx.setTransform(SCENE_SCALE,0,0,SCENE_SCALE,0,0);ctx.imageSmoothingEnabled=false;ctx.save();applyImpactShake();const drunken=drunkenView();if(drunken)swayDrunkenView();if(['cover','story','burst'].includes(mode)||(mode==='quiz'&&!activeQuiz?.final&&!activeQuiz?.next))drawCover();else if(chapter===2)drawChapterTwo();else if(chapter===3)drawChapterThree();else if(chapter===4)drawChapterFour();else if(chapter===7)drawChapterSeven();else if(chapter>=5)drawChapterFive();else drawWorld();if(chapter===1)drawEffects();drawAtmosphere();drawNoonRain();if(!skyShot&&chapter>=3){drawStaffWaves(cam);drawCombatClones(cam);drawBoundEnemies(cam);}if(!skyShot&&chapter>=4){woodCages=woodCages.filter(cage=>t<cage.ends);drawWoodCages(cam);if(chapter===4&&t<frozenUntil)drawFrozenWukong(cam);}if(mode==='play'&&t<frostSlowUntil)drawFrostSlow(cam);if(!skyShot)drawDamageNumbers();ctx.restore();if(drunken)drawDrunkenEcho();if(t>toastUntil)$('toast').textContent='';requestAnimationFrame(frame);}requestAnimationFrame(frame);
 
-let stamina=100, flightTrialDone=false, ambienceAt=0;
+let stamina=100, flightTrialDone=false;
 let chapter=1, region='cave', energy=0, learned=false, transformedUntil=0, voyageTime=0, dockWait=0;
 const forms=[
   {id:'crane',name:'飞鹤',flight:true,speed:315,vertical:200,hint:'方向键高速飞行，触屏用跳跃键上升、▼ 下降。敌人仍会发现你。'},
@@ -3510,7 +3658,7 @@ const heavenPosts=[
 ];
 let fourthScene='clouds', fedHorses=new Set(), takenHeavenPeaches=new Set(), heavenGuards=[], fourthComplete=false;
 let heavenFireballs=[], heavenBolts=[], heavenBossMove=null, heavenBossReady=0;
-let heavenBossEngaged=false, heavenImpact=null, heavenMusicStep=0, heavenMusicAt=0;
+let heavenBossEngaged=false, heavenImpact=null;
 function saveChapterFour(){
   return writeGameSave({
     chapter:4,phase:fourthScene,checkpoint,energy,fourthComplete,lootX:fourthLootSequence?fourthLootX:null,fed:[...fedHorses],peaches:[...takenHeavenPeaches],
@@ -3537,8 +3685,6 @@ function clearHeavenCombat(){
   heavenBossMove=null;
   heavenBossEngaged=false;
   heavenImpact=null;
-  heavenMusicStep=0;
-  heavenMusicAt=t;
   heavenBossReady=t+1.1;
   for(const guard of heavenGuards)guard.castAt=0;
   const boss=heavenGuards.at(-1);
@@ -4205,16 +4351,6 @@ function drawBossImpactRing(x,y,at,r,color){
   ctx.restore();
 }
 let bossScoreVoice=null;
-const bossScorePhrases=[
-  [74,0,77,79,81,0,79,77,76,0,74,72,73,0,69,0],
-  [74,77,81,0,84,0,81,79,77,76,74,0,73,76,81,0],
-  [82,0,81,79,77,0,79,81,79,0,77,76,74,0,72,0],
-  [73,76,79,81,85,0,81,79,76,73,72,69,73,0,0,0],
-  [86,0,84,81,82,81,79,77,81,0,79,77,76,0,74,0],
-  [77,81,84,86,89,0,86,84,81,79,77,76,74,0,73,0],
-  [82,81,79,77,81,0,79,76,77,74,72,69,73,76,79,81],
-  [85,0,81,79,76,0,73,72,69,0,73,76,74,0,0,0]
-];
 function orchestraNote(midi,length,voice,volume,delay=0){
   if(muted||!audio||audio.state!=='running'||!midi)return;
   const now=audio.currentTime+delay;
@@ -4228,7 +4364,7 @@ function orchestraNote(midi,length,voice,volume,delay=0){
   output.gain.linearRampToValueAtTime(volume,now+(voice==='strings'?.045:voice==='brass'?.026:.007));
   output.gain.exponentialRampToValueAtTime(Math.max(.002,volume*.48),now+length*.65);
   output.gain.exponentialRampToValueAtTime(.001,now+length+.09);
-  filter.connect(output).connect(gameAudioOutput());
+  filter.connect(output).connect(bossScoreVoice.output);
   const harmonics=voice==='pluck'?[1,2,3]:[1,1];
   harmonics.forEach((harmonic,index)=>{
     const oscillator=audio.createOscillator();
@@ -4255,9 +4391,13 @@ function playBossScore(style){
   };
   const profile=profiles[style];
   const step=60/profile.tempo/4;
-  if(!bossScoreVoice||bossScoreVoice.style!==style||audio.currentTime-bossScoreVoice.at>.4)
-    bossScoreVoice={style,at:audio.currentTime,step:0};
+  if(!bossScoreVoice){
+    const output=audio.createGain();
+    output.connect(gameAudioOutput());
+    bossScoreVoice={style,at:audio.currentTime,step:0,output};
+  }
   const score=bossScoreVoice;
+  if(audio.currentTime-score.at>.4)score.at=audio.currentTime;
   while(score.at<audio.currentTime+.075){
     const tick=score.step++, slot=tick%profile.meter, bar=Math.floor(tick/profile.meter)%16;
     const delay=Math.max(0,score.at-audio.currentTime);
@@ -4283,12 +4423,12 @@ function playBossScore(style){
       orchestraNote(note,step*1.35,'pluck',.07,delay);
     }
     if((style==='kings'?[0,8]:style==='stars'?[0,6]:[0,6,10]).includes(slot)){
-      chirp(132,36,.16,delay,.19);
-      noiseHit(.05,.045,1900,220,delay);
+      chirp(132,36,.16,delay,.19,'sine',score.output);
+      noiseHit(.05,.045,1900,220,delay,score.output);
     }
-    if((style==='kings'?[12]:style==='stars'?[6]:[4,12]).includes(slot)){noiseHit(.11,.14,5200,1100,delay);chirp(190,115,.07,delay,.055,'triangle');}
-    noiseHit(.025,slot%2?.028:.045,8700,4100,delay);
-    if(bar%4===3&&slot>12)noiseHit(.065,.07,2100+(slot-12)*650,370,delay);
+    if((style==='kings'?[12]:style==='stars'?[6]:[4,12]).includes(slot)){noiseHit(.11,.14,5200,1100,delay,score.output);chirp(190,115,.07,delay,.055,'triangle',score.output);}
+    noiseHit(.025,slot%2?.028:.045,8700,4100,delay,score.output);
+    if(bar%4===3&&slot>12)noiseHit(.065,.07,2100+(slot-12)*650,370,delay,score.output);
     score.at+=step;
   }
 }
@@ -4631,7 +4771,6 @@ function updateHeavenBoss(dt){
   const px=player.x+12;
   if(boss.hp>0&&px>=HEAVEN_ARENA_LEFT-48&&!heavenBossEngaged){
     heavenBossEngaged=true;
-    heavenMusicAt=t;
     chirp(147,98,.45,0,.13,'triangle');
     noiseHit(.38,.16,550,110);
   }
@@ -4792,19 +4931,6 @@ function finishHeavenBossMove(){
   heavenBossReady=t+1.25;
   $('heavenWarning').hidden=true;
 }
-
-const heavenMotif=[146.83,174.61,220,196,261.63,220,196,174.61,
-  146.83,0,196,220,293.66,261.63,220,0,
-  174.61,220,261.63,293.66,349.23,293.66,261.63,220,
-  196,174.61,220,196,130.81,146.83,174.61,0];
-
-const giantMotif=[73.42,73.42,73.42,87.31,73.42,73.42,98,87.31,65.41,65.41,65.41,73.42,87.31,98,110,98];
-const nezhaMotif=[329.63,392,440,523.25,440,392,349.23,0,
-  392,440,523.25,587.33,659.25,587.33,523.25,440,
-  349.23,392,440,349.23,329.63,293.66,329.63,0];
-function updateFourthBossMusic(){playBossScore(fourthScene==='giant'?'giant':fourthScene==='nezha'?'nezha':'heaven');}
-
-function updateHeavenMusic(){playBossScore('heaven');}
 
 function playBossGroundImpact(kind){
   const stomp=kind==='giant-stomp';
@@ -6583,11 +6709,10 @@ const ERLANG_HP=500, ERLANG_CLONE_REACH=43;
 const ERLANG_SLAM_REACH={normal:92,giant:147};
 const erlangMelee=['slash','thrust','slam'];
 const erlangCombo=['summon',...erlangMelee,'grow','tiger',...(erlangHorseEnabled?['horse']:[]),'clones','laser'];
-const erlangMusic=[146.83,0,146.83,174.61,196,146.83,220,0,146.83,261.63,246.94,196,174.61,164.81,146.83,0];
 let fifthScene='garden', fifthIntro=false, fifthPeaches=new Set(), drankWine=false, eatenElixirs=new Set(), fifthComplete=false;
 let woodBoundUntil=0, woodCages=[];
 let banquetGuards=[], frozenUntil=0, orchardEncounter=false, orchardBindingAt=-Infinity;
-let erlangBoss=null, erlangRetinue=[], erlangCapture=null, erlangMusicAt=0, erlangMusicBeat=0;
+let erlangBoss=null, erlangRetinue=[], erlangCapture=null;
 let erlangStunUntil=0;
 
 const armyGroups=[
@@ -6619,7 +6744,6 @@ const mansionRewards=[{x:510,name:"巨化卷轴"},{x:630,name:"生命上限 +40"
 let mansionLoot=false, mansionClaimed=new Set(), sixthIntro=false;
 let armyIndex=0, invasionEnemies=[], defeatedStars=new Set();
 let armyFootmen=[], armyArrows=[], defeatedFootmen=new Set();
-let armyMusicAt=0, armyMusicBeat=0;
 function armyGroupIndex(){return armyRoster[armyIndex].group;}
 function spawnArmyBoss(){
   const group=armyGroupIndex();
@@ -6634,9 +6758,7 @@ function spawnArmyBoss(){
     weapon:['刀','枪','剑','戟'][index%4],hp:defeatedFootmen.has(group*10+index)?0:80,
     maxHp:80,damage:20,group,color:'#657777',variant:index,move:null,walkPhase:0,next:t+1.4+index*.2
   })):[];
-  armyMusicAt=t;
 }
-function updateArmyMusic(){playBossScore(armyGroupIndex()===2?'kings':'stars');}
 
 function updateArmyHud(){
   const groupIndex=armyGroupIndex(), group=armyGroups[groupIndex];
@@ -7536,8 +7658,6 @@ function resetErlang(hp=ERLANG_HP){
   erlangCapture=null;
   erlangBoss={x:765,y:432,hp:roundHealth(Math.max(100,Math.min(ERLANG_HP,hp))),maxHp:ERLANG_HP,armor:.20,
     dir:-1,scale:1,giant:false,giantUntil:0,giantTurn:0,playerReachedThreshold:false,turn:0,next:t+.75,move:null,impact:null,walkAmount:0,walkPhase:0,blockAt:-Infinity,weaponAngle:.54,poseLean:0,poseBrace:0};
-  erlangMusicAt=t;
-  erlangMusicBeat=0;
 }
 function fifthQuest(){
   switch(fifthScene){
@@ -8174,7 +8294,6 @@ function finishChapterFive(){markChapterComplete(6);
   unlockNextChapter(7,{intro:true});
   tone(392,.4);
 }
-function updateErlangMusic(){playBossScore('erlang');}
 
 function visitFifthTrailPeaches(visit){
   const peaches=fifthTrailPeaches[fifthScene]??[];
@@ -9119,7 +9238,7 @@ function summonErlangRetinue(){
 let seventhPhase='intro', seventhX=0, seventhY=300, seventhAt=0;
 let seventhFlipAt=-Infinity, seventhFlipOrigin=0, seventhOpened=false;
 let seventhEnemies=[], seventhStrike=null, seventhBurn=null, seventhExit=null;
-let seventhSoundAt=0,seventhCourtCheckpoint=105,seventhBeat=0;
+let seventhSoundAt=0,seventhCourtCheckpoint=105;
 let seventhShot='',seventhShotAt=0,seventhImpact=false,seventhOpenAt=-Infinity;
 let seventhRingAt=null,seventhRingWave=0,seventhHintAt=0;
 const LINGGUAN_STALEMATE_HP=40, SEVENTH_RING_DURATION=12;
@@ -9175,7 +9294,7 @@ function seventhDialogue(beats,done){
     }
     if(shot==='execution'){noiseHit(.32,.18,3500,120);chirp(162,41,.38,.03,.14);}
     if(shot==='write')noiseHit(1.1,.11,3600,640);
-    if(shot==='print'&&seventhShot!=='print')orchestraNote(81,1.1,'pluck',.1);
+    if(shot==='print'&&seventhShot!=='print')noiseHit(.35,.085,2700,440,0,null,.06);
     if(shot!==seventhShot){seventhShotAt=t;seventhShot=shot;}
     $('status').textContent=typeof beats[index][1]==='string'?beats[index][1]:'第七回 · 山海问答';
     $('hint').textContent='点击画面或按空格继续';
@@ -9213,7 +9332,7 @@ function startChapterSeven(saved){
   hasStaff=false;
   clearSeventhCombat();
   seventhExit=seventhRingAt=null;
-  seventhSoundAt=t;seventhBeat=0;
+  seventhSoundAt=t;
   seventhShot='';seventhShotAt=t;
   seventhOpenAt=seventhFlipAt=-Infinity;
   seventhOpened=seventhImpact=false;
@@ -9310,7 +9429,7 @@ function startSeventhBattle(saved){
   restoreVitals(saved,150);
   energy=saved?.energy??10;
   clearSeventhCombat(); immuneUntil=t+.85;
-  seventhSoundAt=t;seventhBeat=0;
+  seventhSoundAt=t;
   seventhCourtCheckpoint=seventhCourt.some(floor=>saved?.courtCheckpoint>=floor.x+8&&saved.courtCheckpoint<=floor.x+floor.w-26)?saved.courtCheckpoint:105;
   seventhRingAt=null; seventhRingWave=0; seventhHintAt=t;
   seventhEnemies=seventhPosts.map(([x,kind],i)=>{
@@ -9564,26 +9683,6 @@ function flipSeventh(){
   noiseHit(.42,.11,2650,390,.29);
   chirp(310,800,.28,.28,.055,'triangle');
 }
-function updateSeventhAudio(){
-  // The score schedules in small time slices. Do not throttle it with the ambience.
-  if(seventhPhase==='battle'&&mode==='play')playBossScore('lingguan');
-  if(t<seventhSoundAt||mode==='end')return;
-  seventhSoundAt=t+.46;
-  if(seventhRooms.includes(seventhPhase)||seventhShot==='furnace'){
-    noiseHit(.48,.048,720,290);
-    noiseHit(.13,.035,2100,720,.12);
-  }else if(seventhPhase==='battle'){
-    if(seventhEnemies.some(enemy=>enemy.hp>0&&enemy.walkAmount>.3&&Math.abs(enemy.x-player.x)<165))noiseHit(.11,.055,1070,220);
-  }else if(seventhFlights.includes(seventhPhase)||seventhPhase==='pillars'){
-    noiseHit(.6,.035,980,390);
-  }else if(['feast','intro','seal','epilogue','reveal'].includes(seventhPhase)){
-    const notes=seventhPhase==='feast'?[69,74,76,78,81,0,76,74,71,74,69,66,64,0,62,0]:
-      [57,0,64,69,71,0,76,0,74,71,69,0,64,0,62,0];
-    const i=seventhBeat++%16;
-    orchestraNote(notes[i],.63,'pluck',.082);
-    if(i%4===0)orchestraNote(i===8?43:45,1.72,'strings',.026);
-  }else if(seventhPhase==='fall')noiseHit(.45,.08,610,130);
-}
 function updateChapterSeven(dt){
   if(seventhPhase==='embers'){
     if(!seventhImpact&&t-seventhAt>=1.65){
@@ -9598,7 +9697,7 @@ function updateChapterSeven(dt){
     if(!seventhImpact&&age>=.52){
       seventhImpact=true;shakeOnImpact(484,9,.3);
       noiseHit(.65,.36,940,65); chirp(246,70,.71,.03,.19,'triangle');
-      for(let i=0;i<3;i++)orchestraNote(53+i*7,1,'pluck',.11,i*.06);
+      for(let i=0;i<4;i++)noiseHit(.12,.14-i*.023,2300-i*300,170,.07+i*.11);
     }
     if(age>=3.6)returnToSeventhFurnace();
     return;
@@ -9614,7 +9713,7 @@ function updateChapterSeven(dt){
   if(seventhPhase==='seal'){
     if(!seventhImpact&&t-seventhAt>=1.68){
       seventhImpact=true;
-      [62,69,76].forEach((n,i)=>orchestraNote(n,1.2,'pluck',.14,i*.08));
+      noiseHit(.41,.14,3900,410,0,null,.13);noiseHit(.73,.27,290,60,.17);
       shakeOnImpact(480,4,.3);
     }
     if(t-seventhAt>=3.6)startSeventhEpilogue();
