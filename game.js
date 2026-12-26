@@ -121,7 +121,7 @@ function placePlayerOnGround(route,x){
   jumpRequestedUntil=-1;
 }
 function reset(){
-  skyShot='';thirdDream=null;
+  skyShot='';thirdDream=null;armorConfiscated=false;
   $('toast').textContent='';toastUntil=0;
   $('dialog').classList.remove('sky-dialog');frostFrozenUntil=0;frostSlowUntil=0;$('heavenBossHud').classList.remove('elite-health');powerUpUntil=0;$('armyBossHud').hidden=true;death=null;$('dialog').classList.remove('orchard-dialog');$('giantStaffButton').hidden=true;$('cloneButton').hidden=true;$('bindButton').hidden=true;$('deathPanel').hidden=true;$('cloudButton').hidden=true;$('heavenBossHud').hidden=true;$('heavenWarning').hidden=true;$('practiceNext').hidden=true;clearTransformation();slamActive=false;slamImpact=null;health=100;maxHealth=100;lives=3;immuneUntil=0;damageNumbers.length=0;effectRings.length=0;$('stamina').hidden=true;stamina=100;flightTrialDone=false;$('health').hidden=true;$('staffButton').hidden=true;$('flightDown').hidden=true;jumpRequestedUntil=-1;chapter=1;$('chapterLabel').textContent='CHAPTER 01 / 花果山';$('energy').hidden=true;$('spellButton').hidden=true;seatedAt=null;escort=false;afterTalk=null;followers.forEach((monkey,i)=>Object.assign(monkey,{x:followerStarts[i],y:418,vy:0,ground:true,face:1,moving:false,landing:null}));$('quest').hidden=true;particles.length=0;storyIndex=0;score=0;activeQuiz=null;found=false;challenged=false;ending=false;checkpoint=90;cam=0;peaches.forEach(p=>p.taken=false);placePlayerOnGround(platforms,90);$('ending').hidden=true;$('pausePanel').hidden=true;$('chapterPanel').hidden=true;$('dialog').hidden=true;$('hud').hidden=true;$('touch').hidden=true;paused=false;keys.clear();}
 function start(){reset();restoreVitals();mode='story';$('cover').hidden=true;$('pause').hidden=false;$('status').textContent='序章 · 灵根育孕源流出';showLine();tone(392);}
@@ -505,6 +505,7 @@ function monkey(x,y,face=1,walk=false,scale=1,crown=false,armored=false,pose={})
   ctx.save();
   ctx.translate(x,y);
   ctx.scale(face*scale,scale);
+  armored=armored&&!armorConfiscated;
   const sprint=pose.sprint??false;
   const phase=t*(sprint?22:15);
   const stride=pose.stride??(walk?1:0);
@@ -1297,7 +1298,7 @@ function drawAtmosphere(){
   }
   ctx.globalAlpha=1;
 }
-function frame(now){const dt=Math.min(.032,(now-last)/1000||.016);last=now;if(!paused)t+=dt;update(dt);ctx.setTransform(SCENE_SCALE,0,0,SCENE_SCALE,0,0);ctx.imageSmoothingEnabled=false;ctx.save();applyImpactShake();const drunken=drunkenView();if(drunken)swayDrunkenView();if(['cover','story','burst'].includes(mode)||(mode==='quiz'&&!activeQuiz?.final&&!activeQuiz?.next))drawCover();else if(chapter===2)drawChapterTwo();else if(chapter===3)drawChapterThree();else if(chapter===4)drawChapterFour();else if(chapter===7)drawChapterSeven();else if(chapter>=5)drawChapterFive();else drawWorld();if(chapter===1)drawEffects();drawAtmosphere();drawNoonRain();if(!skyShot&&chapter>=3){drawStaffWaves(cam);drawCombatClones(cam);drawBoundEnemies(cam);}if(!skyShot&&chapter>=4){woodCages=woodCages.filter(cage=>t<cage.ends);drawWoodCages(cam);if(chapter===4&&t<frozenUntil)drawFrozenWukong(cam);}if(mode==='play'&&t<frostSlowUntil)drawMovementSlow(cam);if(!skyShot)drawDamageNumbers();ctx.restore();if(drunken)drawDrunkenEcho();if(t>toastUntil)$('toast').textContent='';requestAnimationFrame(frame);}requestAnimationFrame(frame);
+function frame(now){const dt=Math.min(.032,(now-last)/1000||.016);last=now;if(!paused)t+=dt;update(dt);ctx.setTransform(SCENE_SCALE,0,0,SCENE_SCALE,0,0);ctx.imageSmoothingEnabled=false;ctx.save();applyImpactShake();const drunken=drunkenView();if(drunken)swayDrunkenView();if(['cover','story','burst'].includes(mode)||(mode==='quiz'&&!activeQuiz?.final&&!activeQuiz?.next))drawCover();else if(chapter===2)drawChapterTwo();else if(chapter===3)drawChapterThree();else if(chapter===4)drawChapterFour();else if(chapter===7)drawChapterSeven();else if(chapter>=5)drawChapterFive();else drawWorld();if(chapter===1)drawEffects();drawAtmosphere();drawNoonRain();if(!skyShot&&chapter>=3&&!(chapter===7&&seventhShot)){drawStaffWaves(cam);drawCombatClones(cam);drawBoundEnemies(cam);}if(!skyShot&&chapter>=4){woodCages=woodCages.filter(cage=>t<cage.ends);drawWoodCages(cam);if(chapter===4&&t<frozenUntil)drawFrozenWukong(cam);}if(mode==='play'&&t<frostSlowUntil)drawMovementSlow(cam);if(!skyShot&&!(chapter===7&&seventhShot))drawDamageNumbers();ctx.restore();if(drunken)drawDrunkenEcho();if(t>toastUntil)$('toast').textContent='';requestAnimationFrame(frame);}requestAnimationFrame(frame);
 
 let stamina=100, flightTrialDone=false;
 let chapter=1, region='cave', energy=0, learned=false, transformedUntil=0, voyageTime=0, dockWait=0;
@@ -2262,7 +2263,16 @@ function startChapterThree(saved){
     ['孙悟空','小的们，且随我列阵练练！']
   ],openThirdRoute);
 }
-function goldArmorBonus(){return progress.skills?.goldArmor?30:0;}
+// Narrative equipment state is independent of permanent unlocks. Replaying the
+// duel restores the suit; replaying the furnace or loading chapter 7 never does.
+let armorConfiscated=false;
+function goldArmorBonus(){return !armorConfiscated&&progress.skills?.goldArmor?30:0;}
+function confiscateArmor(){
+  armorConfiscated=true;
+  maxHealth=100+mansionHealthBonus();
+  health=Math.min(health,maxHealth);
+  refreshHealth();
+}
 function goldStaffBonus(){return progress.skills?.goldStaff?2:0;}
 function roundHealth(value){
   return Math.round((value+Number.EPSILON)*100)/100;
@@ -2275,8 +2285,11 @@ function vitalSave(){return {health:roundHealth(health),maxHealth:roundHealth(ma
 function restoreVitals(saved,fallbackMax=100){
   const additional=goldArmorBonus()-(saved?.armorBonus??0)+mansionHealthBonus()-(saved?.mansionBonus??0);
   const base=saved?.maxHealth??fallbackMax;
-  maxHealth=roundHealth(base+additional);
-  health=roundHealth(Math.min(maxHealth,Math.max(1,(saved?.health??base)+additional)));
+  // Pre-update saves may include both the 50 HP suit and the 30 HP upgrade.
+  maxHealth=armorConfiscated?100+mansionHealthBonus():roundHealth(base+additional);
+  const restored=armorConfiscated?(saved?.health??maxHealth)+mansionHealthBonus()-(saved?.mansionBonus??0):
+    (saved?.health??base)+additional;
+  health=roundHealth(Math.min(maxHealth,Math.max(1,restored)));
   lives=Math.min(3,Math.max(1,saved?.lives??3));
 }
 function showHealth(){
@@ -2306,7 +2319,7 @@ function healFromPeach(){
   toast(amount>0?'仙桃 · 生命 +'+amount:'拾取仙桃');
 }
 function hurtPlayer(amount,combat=false){
-  const base=combat&&[150,190].includes(maxHealth-goldArmorBonus())?Math.round(amount*.9):amount;
+  const base=combat&&!armorConfiscated&&[150,190].includes(maxHealth-goldArmorBonus())?Math.round(amount*.9):amount;
   const applied=combat&&powerUpActive()?roundHealth(base*.7):base;
   health=Math.max(0,roundHealth(health-applied));
   showDamage(player.x+12,player.y-8,applied,true);
@@ -2440,7 +2453,7 @@ function returnFromPalace(){
   $('quest').hidden=true;
   chapterTwoDialogue([
     ['水帘洞 · 庆功宴','悟空把金箍棒变大变小，逗得群猴齐声喝彩。众猴捧来椰酒，为大王接风。'],
-    ['花果山 · 松阴下','酒过数巡，悟空醉意上来，便倚着老松睡着了。四周渐渐静了下来。'],
+    ['花果山 · 松阴下','日头正高，酒过数巡，悟空已有了几分醉意。他往松阴下一靠，不一会儿就睡着了。'],
     ['梦中 · 勾魂小鬼','文书上写得明白，花果山水帘洞，孙悟空。就是他了！'],
     ['梦中 · 另一只小鬼','时辰到了！快套上勾魂索，带他回幽冥交差。']
   ],()=>{
@@ -2459,30 +2472,31 @@ function returnFromPalace(){
   },i=>{thirdDream=[null,'sleep','summons','chains'][i];});
 }
 function drawDreamPine(wake){
-  rect(0,0,W,H,lightGradient(0,0,0,H,wake?
-    [[0,'#3f7283'],[.59,'#ffd99a'],[1,'#e98653']]:
-    [[0,'#0d1b38'],[.57,'#345276'],[1,'#99c0a2']]));
-  const moon=wake?'#fff2bc':'#def8e1';
-  glow(714,171,157,wake?'#ffdda49c':'#a4eaff75');
-  sevenDisc(714,171,48,moon);
+  rect(0,0,W,H,lightGradient(0,0,0,H,[[0,'#63b3df'],[.53,'#b7e5e5'],[1,'#ffebb6']]));
+  glow(714,165,205,'#fff4a7c7');
+  sevenDisc(714,165,43,'#fff8cd');
+  for(let i=0;i<5;i++)sevenCloud(180*i+Math.sin(t*.14+i)*54,110+i%3*38,.77,'#fff9e7b0','#fffcedd1');
   for(let j=0;j<3;j++){
     for(let i=0;i<9;i++){
       const x=i*134-j*48, y=193+Math.sin(i*4.5+j*3)*48+j*65;
       poly([[x-120,469],[x-25,y+52],[x-16,y+15],[x+2,y],[x+27,y+46],[x+82,y+78],[x+175,469]],
-        (wake?['#849993','#52767a','#284f52']:['#344663','#233955','#142f43'])[j]);
+        ['#83b3b1','#5d9987','#3a7267'][j]);
     }
-    for(let i=0;i<8;i++)sevenCloud(i*142+Math.sin(t*.23+i)*34,238+j*62+i%2*21,.7+j*.18,'#b0eddf20','#e2faff28');
+    for(let i=0;i<8;i++)sevenCloud(i*142+Math.sin(t*.23+i)*34,238+j*62+i%2*21,.7+j*.18,'#ecfde738','#fffadc51');
   }
   for(let i=0;i<8;i++)sevenPine(i*148-38,439,1.1+(i%3)*.45);
-  rect(0,335,W,111,lightGradient(0,335,0,446,[[0,'#19314c00'],[1,'#102d3f']]));
+  rect(0,335,W,111,lightGradient(0,335,0,446,[[0,'#c1ebc700'],[1,'#487658']]));
+  for(const x of [463,752,878])lightShaft(x+Math.sin(t*.4)*7,0,448,68,'#fff8b64d');
   sevenPine(236,429,4.25);sevenPine(958,443,3.3);
-  rect(0,426,W,114,lightGradient(0,426,0,540,[[0,'#39664c'],[.24,'#243e39'],[1,'#101e30']]));
+  rect(0,426,W,114,lightGradient(0,426,0,540,[[0,'#9cba59'],[.24,'#739346'],[1,'#34634a']]));
+  sevenOval(211,439,215,19,'#193f3a64');
+  sevenOval(121,454,165,13,'#193f3a45');
   for(let i=0;i<97;i++){
     const x=i*109%966, yy=427+(i*41)%70;
-    rect(x,yy,7+i%7*4,2,i%2?'#73a37257':'#1b383c');
+    rect(x,yy,7+i%7*4,2,i%2?'#d4e58990':'#4c7642');
     if(x<260||x>750)poly([[x-3,yy],[x-7+Math.sin(t+i)*3,yy-8-i%11],[x+2,yy]],'#629769');
   }
-  sevenMotes(20,210,910,223,56,'#e2ffad',.17);
+  sevenMotes(20,210,910,223,36,'#fff4b9',.17);
   sevenOval(307,427,84,9,'#101b309c');
   poly([[182,428],[227,408],[246,382],[267,401],[296,407],[326,427]],'#332e31');
   poly([[206,421],[234,408],[240,396],[241,410]],'#584338');
@@ -8328,6 +8342,7 @@ function startChapterFive(saved){
   reset();
   clearHeavenCombat();
   chapter=saved?.chapter===6||['duel','furnace'].includes(saved?.phase)?6:5;
+  armorConfiscated=chapter===6&&saved?.phase==='furnace';
   armyIndex=Math.max(0,Math.min(armyRoster.length-1,Math.floor(saved?.armyIndex??0)||0));
   mansionLoot=!!saved?.mansionLoot;
   mansionClaimed=claimedMansionRewards();
@@ -8859,13 +8874,16 @@ function updateErlangCapture(dt){
   if(capture.forced)erlangBoss.y=player.y+player.h;
   if(age>=1.10&&!erlangCapture.restrained){
     erlangCapture.restrained=true;
-    showErlangWarning('天兵合围 · 悟空被擒');
+    confiscateArmor();
+    scatter(player.x+12,player.y+20,21,['#efba58','#fff1b2','#af6231'],74);
+    showErlangWarning('天兵合围 · 卸去披挂');
     noiseHit(.20,.14,1850,350);
     saveChapterFive();
   }
   if(age>=1.90)startFurnaceStory();
 }
 function startFurnaceStory(){
+  confiscateArmor();
   fifthScene='furnace';
   cam=0;
   checkpoint=90;
@@ -8874,7 +8892,7 @@ function startFurnaceStory(){
   for(const id of ['heavenWarning','heavenBossHud','health','stamina','energy','touch','quest','hud'])$(id).hidden=true;
   saveChapterFive();
   skyDialogue([
-    ['prisoner','南天门外 · 二郎神','已拿下孙悟空。先收了他的金箍棒，再将他押上天庭复命。'],
+    ['prisoner','南天门外 · 二郎神','孙悟空已擒。金甲、凤翅冠和步云履都卸下了，收了他的金箍棒，押上天庭复命！'],
     ['escort','南天门 · 押送','天兵给悟空缚上绳索，穿过南天门。一路云廊，守卫换了三班。'],
     ['corridor','孙悟空 · 云廊','俺老孙还醒着呢。你们这般急着赶路，是怕我再打出去么？'],
     ['sentence','凌霄宝殿 · 玉帝','将他押到兜率宫，交给太上老君。'],
@@ -8892,7 +8910,7 @@ function finishChapterFive(){markChapterComplete(6);
   $('ending').hidden=false;
   $('ending').innerHTML='<div class="ending-summary"><span class="eyebrow">CHAPTER COMPLETE</span><h2>身 入 八 卦 炉</h2><div class="cn-title">第六关完成 · 二郎显圣</div><p>孙悟空被押入八卦炉。炉火已起，故事未完。</p></div><div class="ending-actions"><button class="primary next-chapter" id="nextSeventh">第七关 · 五行山 →</button><button class="subtle" id="replayFifth">再游第六关 ↻</button></div>';
   $('nextSeventh').onclick=()=>startChapterFresh(7);
-  $('replayFifth').onclick=()=>startChapterFresh(6,{maxHealth,health:maxHealth,armorBonus:goldArmorBonus(),mansionBonus:mansionHealthBonus()});
+  $('replayFifth').onclick=()=>startChapterFresh(6);
   $('status').textContent='第六关完成 · 身入八卦炉';
   saveChapterFive();
   unlockNextChapter(7,{intro:true});
@@ -9843,7 +9861,7 @@ let seventhSoundAt=0,seventhCourtCheckpoint=105;
 let seventhShot='',seventhShotAt=0,seventhImpact=false,seventhOpenAt=-Infinity;
 let seventhRingAt=null,thunderSpawned=0,nextThunderAt=0,seventhHintAt=0;
 const LINGGUAN_STALEMATE_HP=40, LINGGUAN_HALF_HP=125;
-const THUNDER_COUNT=36, THUNDER_LIMIT=10;
+const THUNDER_COUNT=60, THUNDER_LIMIT=12;
 const lingguanDamage={melee:78,lightning:81,slam:105,swords:66};
 const seventhCourt=[
   {x:0,y:430,w:330},{x:402,y:405,w:222},{x:708,y:376,w:232},
@@ -9860,7 +9878,7 @@ const seventhFlights=['out','back'];
 const seventhRooms=['furnaceWalk','furnaceLeap','kick','bricks','furnaceExit','doorCross'];
 function seventhArea(){
   if(seventhPhase==='embers')return '火焰山';
-  if(seventhPhase==='battle')return seventhRingAt!==null?'三十六雷兵合围':player.x<1348?'天宫 · 云廊':'通明殿 · 灵霄殿外';
+  if(seventhPhase==='battle')return seventhRingAt!==null?'雷兵合围':player.x<1348?'天宫 · 云廊':'通明殿 · 灵霄殿外';
   if(seventhRooms.includes(seventhPhase)||seventhPhase==='execution')return '兜率宫 · 八卦炉';
   if(['out','back','pillars','reveal'].includes(seventhPhase))return '如来掌中';
   if(seventhPhase==='intro')return ['temple','journey'].includes(seventhShot)?'灵山 · 雷音寺':'灵霄殿';
@@ -9934,6 +9952,8 @@ function clearSeventhCombat(){
 function startChapterSeven(saved){
   reset();
   chapter=7;
+  armorConfiscated=true;
+  restoreVitals();
   hasStaff=false;
   clearSeventhCombat();
   seventhExit=seventhRingAt=null;
@@ -10031,7 +10051,7 @@ function startSeventhBattle(saved){
   seventhPhase='battle';
   mode='play';
   hasStaff=true; learned=true; combo=0; swingAt=-Infinity;
-  restoreVitals(saved,150);
+  restoreVitals(saved);
   energy=saved?.energy??10;
   clearSeventhCombat(); immuneUntil=t+.85;
   seventhSoundAt=t;
@@ -10070,12 +10090,12 @@ function thunderDefeated(){
 function spawnThunderSoldier(){
   const n=thunderSpawned++;
   let side=n%2?1:-1;
-  const distance=[169,213,264,338,410][Math.floor(n/2)%5]+(n%2?0:22);
+  const distance=[158,202,251,308,367,426][Math.floor(n/2)%6]+(n%2?0:22);
   const center=player.x+12;
   // When cornered, bring the second rank in from the open side.
   if(center+side*distance<1370||center+side*distance>COURT_END-22)side=-side;
   const x=center+side*distance;
-  const drop=[0,28,67,14,53,32,92,72,122,101][n%10];
+  const drop=[0,28,67,14,53,32,92,72,122,101,152,130][n%12];
   const guard={id:'seven-thunder-'+n,reinforcement:true,kind:'thunder',x,y:430-drop,
     dir:-side,min:x-14,max:x+14,hp:24,maxHp:24,damage:14,aggro:true,
     ground:!drop,vy:0,landing:null,speed:107+n%4*9,strikeAt:0,readyAt:t+.75,
@@ -10083,6 +10103,67 @@ function spawnThunderSoldier(){
   seventhEnemies.splice(-1,0,guard);
   scatter(x,418-drop,16,['#aff5ff','#ffffdf','#659ada'],115);
 }
+function announceThunderArmy(){
+  // The camera cuts away from the arena. No active soldier or hazard can
+  // strike the player while the two lines are being read.
+  seventhStrike=null;
+  const boss=seventhEnemies.at(-1);
+  boss.strikeAt=0;boss.walkAmount=0;boss.whipAt=-Infinity;
+  seventhBurn=null;
+  damageNumbers.length=0;
+  keys.clear();jumpRequestedUntil=-1;
+  saveChapterSeven();
+  noiseHit(.54,.23,650,72);
+  for(let beat=0;beat<6;beat++)noiseHit(.23,.10,310,82,.14+beat*.2);
+  seventhDialogue([
+    ['thunderArmy','通明殿 · 王灵官','大圣，且听身后！雷府的援兵到了。众将分列两翼，合围！'],
+    ['thunderArmy','孙悟空','好大的阵势！待俺老孙先破了这雷阵，再来领教你的金鞭！']
+  ],()=>startSeventhRing());
+}
+function drawThunderArrival(){
+  const age=t-seventhShotAt;
+  drawHeavenSkyline(0);
+  drawPalaceTower(482,345,1.85,1);
+  drawCloudBank(0,343,true);
+  drawPalaceTiles(358);
+  // Three staggered ranks emerge behind the duelists and run in from both sides.
+  for(let row=0;row<3;row++){
+    const base=220+row*64;
+    for(const side of [-1,1]){
+      for(let i=0;i<10;i++){
+        const u=heavenEase((age+.35-row*.16-i*.085+.10*Math.sin(i*5+side))/1.86);
+        const end=480+side*((row===1?44:23)+43*i);
+        const x=end+side*(210+row*62)*(1-u);
+        if(x<-55||x>W+55)continue;
+        const y=base-32*(1-u)+Math.sin(i*1.32+row+t*2)*3+(i%3)*3;
+        const scale=.68+row*.125-.15*(1-u);
+        sevenCloud(x,y,.31*scale,'#a4c4cd','#effbff');
+        sevenAt(x,y,scale,-side);
+        const gait={walkPhase:u*26+i*.73,walkAmount:1-heavenEase((u-.86)/.14)};
+        drawHeavenOfficer(0,0,'thunder',1,false,1,.27+.14*Math.sin(i+row+t*4),gait);
+        ctx.restore();
+      }
+    }
+  }
+  for(const side of [-1,1]){
+    const x=480+side*320;
+    const bolt=(age+side*.41+3)%2.1;
+    if(bolt<.21){
+      ctx.save();ctx.globalAlpha=(1-bolt/.21)*.82;
+      glow(x,280,114,'#8cefff9f');
+      poly([[x-53,0],[x-4,113],[x-24,109],[x+13,202],[x,199],[x+23,277],[x-1,188],[x+22,194],[x-8,121],[x+6,124]],'#defaff');
+      ctx.restore();
+    }
+  }
+  sevenOval(341,455,61,9,'#21354d6e');
+  sevenOval(612,455,83,11,'#21354d6e');
+  drawStoryMonkey(341,454,1,2.1,0,true);
+  sevenAt(613,454,1.41);
+  drawLingguan({dir:-1,y:0,walkPhase:0,walkAmount:0},0);
+  ctx.restore();
+  sevenMotes(122,307,715,153,40,'#dcf8ff',.38);
+}
+
 function startSeventhRing(defeated=0){
   const boss=seventhEnemies.at(-1);
   seventhEnemies=seventhEnemies.filter(e=>!e.reinforcement);
@@ -10098,7 +10179,7 @@ function startSeventhRing(defeated=0){
   scatter(boss.x,370,50,['#eeae55','#fff9c9'],140);
   playBossGroundImpact('heaven');
   for(let i=0;i<THUNDER_LIMIT&&thunderSpawned<THUNDER_COUNT;i++)spawnThunderSoldier();
-  seventhQuest('王灵官退阵 · 先击退三十六雷兵');
+  seventhQuest('王灵官退阵 · 击退六十名雷兵');
   saveChapterSeven();
 }
 function updateSeventhRing(){
@@ -10106,7 +10187,7 @@ function updateSeventhRing(){
   const living=thunderSpawned-defeated;
   if(living<THUNDER_LIMIT&&thunderSpawned<THUNDER_COUNT&&t>=nextThunderAt){
     spawnThunderSoldier();
-    nextThunderAt=t+.42;
+    nextThunderAt=t+.32;
   }
   $('questTitle').textContent='击退雷兵 · '+defeated+' / '+THUNDER_COUNT;
   if(defeated<THUNDER_COUNT)return;
@@ -10150,7 +10231,7 @@ function updateSeventhBattle(dt){
     return;
   }
   if(gateOpen&&!boss.reinforced&&boss.hp<=LINGGUAN_HALF_HP){
-    startSeventhRing();
+    announceThunderArmy();
     return;
   }
   if(gateOpen&&boss.hp<=LINGGUAN_STALEMATE_HP){
@@ -10246,7 +10327,7 @@ function startSeventhWager(){
   seventhPhase='intro'; seventhX=0; seventhY=300;cam=0;
   saveChapterSeven();
   seventhDialogue([
-    ['ring','灵霄殿外 · 雷部众将','那猴王只凭一根金箍棒，便冲破了我们三十六人的雷阵！王灵官还在殿前苦战，快去报与陛下！'],
+    ['ring','灵霄殿外 · 雷部众将','那猴王只凭一根金箍棒，便冲破了六十名雷兵布下的雷阵！王灵官还在殿前苦战，快去报与陛下！'],
     ['order','玉帝','殿外喊杀声越来越近了。游奕灵官、翊圣真君，二位速往西天，替朕请佛老救驾！'],
     ['journey','西去灵山','二圣驾云赶到雷音宝刹，向四金刚、八菩萨行礼，请他们通报。'],
     ['temple','如来','玉帝有何事，劳二位远来？'],
@@ -10793,10 +10874,12 @@ function sevenBuddha(x,y,s=1,gesture=false){
   poly([[30,-87],[21,-59],[4,-53],[11,-42],[34,-49],[40,-60]],'#942f34');
   poly([[32,-75],[27,-55],[8,-49],[11,-46],[31,-51]],gold);
   poly([[11,-53],[-5,-52],[-14,-48],[1,-45],[14,-47]],skin);
-  sevenAt(-27,-58,1,1,(gesture?-1.28:-.14)+.04*Math.sin(t*2));
-  rect(-9,-19,18,25,'#b43e32');rect(-9,-17,18,4,gold);rect(-6,-33,13,17,skin);
-  for(let i=0;i<4;i++)rect(-6+i*3,-43+Math.abs(i-2)*2,2.7,12,skin);
-  rect(6,-28,4,9,skin);ctx.restore();
+  if(gesture!=='wager'){
+    sevenAt(-27,-58,1,1,(gesture?-1.28:-.14)+.04*Math.sin(t*2));
+    rect(-9,-19,18,25,'#b43e32');rect(-9,-17,18,4,gold);rect(-6,-33,13,17,skin);
+    for(let i=0;i<4;i++)rect(-6+i*3,-43+Math.abs(i-2)*2,2.7,12,skin);
+    rect(6,-28,4,9,skin);ctx.restore();
+  }
   for(let j=0;j<2;j++){
     for(let i=-4;i<=4;i++){
       sevenAt(i*14,-10+j*7,1,1,i*.20);
@@ -11342,6 +11425,77 @@ function sevenPalm(x,y,s=1,writing=false){
   if(writing)sevenInk(-8,-243,15,8);
   ctx.restore();
 }
+// Foreshortened right hand, palm up. The sleeve stays anchored at the
+// shoulder while the wrist turns and four fingers unfold under the thumb.
+function drawWagerHand(up){
+  const ink='#733839',shade='#bc5b3c',warm='#e7894e',skin='#ffbd77',light='#ffe3a0';
+  const x=449+87*(1-up),y=353+33*(1-up);
+  const wrist=x+106,wy=y+14;
+  const cuff=661;
+  glow(x-10,y-17,139,'#ffdf7e77');
+  poly([[690,303],[674,298],[651,334],[cuff-16,wy+27],[676,wy+22],[699,349]],'#792731');
+  poly([[684,305],[675,305],[648,wy+21],[676,wy+14],[690,343]],'#cc4e2a');
+  poly([[685,317],[678,344],[661,wy+12],[676,wy-16]],'#ff9835');
+  // Anchor both edges of the forearm to the rotating wrist, tapering at the joint.
+  const turn=-.22*(1-up);
+  const edge=(dx,dy)=>[x+dx*Math.cos(turn)-dy*Math.sin(turn),y+dx*Math.sin(turn)+dy*Math.cos(turn)];
+  const mid=(wrist+cuff)/2;
+  poly([edge(91,-8),edge(108,-6),[mid,wy-22],[cuff,wy-26],[664,wy+22],[mid,wy+19],edge(113,32),edge(83,26)],ink);
+  poly([edge(90,-5),edge(109,-3),[mid,wy-19],[cuff,wy-23],[661,wy+19],[mid,wy+16],edge(111,29),edge(84,24)],shade);
+  poly([edge(91,-5),edge(109,-3),[mid,wy-19],[cuff,wy-23],[661,wy+13],[mid,wy+11],edge(108,23),edge(84,18)],warm);
+  poly([edge(100,-4),edge(109,-3),[mid,wy-19],[cuff,wy-23],[651,wy+2],[mid,wy+4],edge(109,12),edge(85,5)],skin);
+  poly([edge(110,-3),[mid,wy-19],[cuff,wy-23],[cuff-10,wy-16],[mid,wy-13]],light);
+  sevenAt(x,y,1,1,turn);
+  // Upper rim of the thumb and its fleshy base.
+  poly([[2,-7],[34,-34],[36,-52],[32,-62],[39,-70],[48,-70],[61,-60],[66,-47],[74,-37],[95,-20],[111,-4],[99,19],[32,18]],ink);
+  poly([[7,-6],[37,-32],[40,-52],[36,-61],[41,-67],[48,-67],[59,-57],[62,-46],[72,-33],[96,-14],[108,-3],[88,14],[43,10]],warm);
+  poly([[11,-7],[38,-32],[42,-53],[38,-62],[46,-66],[55,-59],[60,-45],[55,-31],[74,-20],[39,-10]],skin);
+  poly([[38,-61],[42,-67],[48,-67],[54,-60],[50,-53],[42,-54]],light);
+  poly([[41,-39],[50,-43],[59,-43],[48,-40]],'#da774b');
+  // Curled fingertips. Distant fingers sit higher and are partly occluded.
+  const fingers=[[-26,-16,93,.40],[-30,-9,108,.23],[-25,0,99,.095],[-13,9,86,-.05]];
+  for(const [xx,yy,length,tilt] of fingers){
+    const len=length*(.76+.24*up);
+    sevenAt(xx,yy,1,1,tilt+(1-up)*.39);
+    poly([[28,-11],[-30,-12],[-len+33,-16],[-len+13,-23],[-len+3,-23],[-len-4,-17],[-len-3,-9],[-len+6,0],[-len+28,7],[-47,11],[23,16]],ink);
+    poly([[27,-9],[-29,-10],[-len+32,-13],[-len+12,-20],[-len+3,-20],[-len,-16],[-len+1,-10],[-len+8,-3],[-len+32,4],[-40,9],[23,12]],warm);
+    poly([[12,-8],[-29,-10],[-len+32,-13],[-len+13,-20],[-len+4,-19],[-len+2,-14],[-len+14,-7],[-len+32,-3],[-21,3]],skin);
+    poly([[-len+2,-16],[-len+6,-20],[-len+14,-19],[-len+24,-15],[-len+20,-12],[-len+10,-13]],light);
+    for(const f of [.37,.64]){
+      const k=-len*f;
+      poly([[k-3,-9],[k,-8],[k+3,0],[k,2]],'#ba5d3c88');
+    }
+    ctx.restore();
+  }
+  // Rounded palm, thenar pad, and a small golden wheel in the hollow.
+  poly([[-60,6],[-41,-16],[7,-20],[38,-29],[69,-23],[109,-6],[114,32],[70,31],[38,42],[-7,41],[-42,28]],ink);
+  poly([[-58,5],[-40,-12],[19,-19],[44,-26],[72,-18],[112,-3],[113,29],[74,26],[35,39],[-7,38],[-42,25]],shade);
+  poly([[-59,4],[-46,-14],[8,-19],[46,-27],[77,-17],[109,-4],[110,19],[64,24],[41,35],[-4,32],[-38,24]],warm);
+  poly([[-54,1],[-43,-13],[5,-18],[46,-26],[74,-17],[102,-4],[67,2],[41,15],[-1,20],[-29,15]],skin);
+  poly([[-43,-11],[-12,-16],[32,-22],[4,-12],[-32,-6]],light);
+  poly([[33,-15],[48,-21],[77,-13],[94,-5],[67,-9],[43,2]],'#ffd28a');
+  poly([[32,-15],[21,-1],[37,15],[66,19],[42,20],[23,12],[16,1]],'#cf693e');
+  poly([[-40,0],[-30,10],[-8,17],[-29,14]],shade);
+  poly([[-32,21],[-7,27],[13,21],[0,29],[-15,28]],'#fca665');
+  poly([[75,-14],[109,-3],[111,29],[74,25],[54,19],[89,16]],warm);
+  poly([[75,-14],[109,-3],[110,12],[85,9],[63,13],[43,18],[64,5]],skin);
+  poly([[80,1],[92,7],[101,18],[90,10]],'#d47a42');
+  poly([[65,23],[110,26],[111,29],[74,26]],shade);
+  sevenOval(-2,-7,22,8,'#ffe19c');sevenOval(-2,-7,18,6,'#ed9d49');
+  for(let j=0;j<8;j++){
+    const a=j*Math.PI/4+t*.28;
+    poly([[-2,-7],[-2+17*Math.cos(a),-7+5*Math.sin(a)],[-2+17*Math.cos(a+.22),-7+5*Math.sin(a+.22)]],'#fff4ab');
+  }
+  sevenOval(-2,-7,5,2,'#fffcdb');
+  ctx.restore();
+  // Gold embroidered cuff where the arm emerges from the robe.
+  sevenAt(cuff-4,wy-1,1,1,.16);
+  rect(-11,-27,21,53,ink);rect(-9,-26,17,50,'#ffbc4a');rect(-6,-26,10,50,'#ae3924');
+  for(let j=-2;j<=2;j++)poly([[-6,j*10],[-1,j*10-4],[4,j*10],[-1,j*10+4]],'#ffdf74');
+  rect(-9,-23,2,42,'#ffed97');ctx.restore();
+  sevenMotes(x-90,y-81,185,86,19,'#fff1a3',.29);
+}
+
 function sevenAudienceOutside(){
   const shot=seventhShot,age=t-seventhShotAt;
   drawHeavenSkyline();drawPalaceTiles(411);
@@ -11363,18 +11517,13 @@ function sevenAudienceOutside(){
   }
   drawCourtPortrait(885,398,1.16,-1,'ananda');
   drawCourtPortrait(hand?172:551,401,1.22,1,'kasyapa');
-  sevenBuddha(715,411,1.16,hand);
+  sevenBuddha(715,411,1.16,hand?'wager':false);
   if(hand){
-    const up=shot==='palm'?heavenEase(age/.86):1;
-    const hx=451+80*(1-up);
-    sevenAt(hx,358+55*(1-up),1);
-    poly([[-96,-7],[-72,-16],[-3,-13],[43,-35],[67,-27],[103,-15],[181,-15],[185,30],[75,23],[27,32],[-64,14]],'#ac5544');
-    poly([[-94,-6],[-74,-13],[-2,-10],[46,-31],[67,-23],[100,-10],[181,-11],[181,25],[75,18],[27,26],[-60,10]],'#fab882');
-    rect(-67,-5,70,4,'#ffe3a6');rect(-60,3,74,2,'#e59068');
-    ctx.restore();
+    drawWagerHand(shot==='palm'?heavenEase(age/.86):1);
   }
   const jump=shot==='onPalm'?heavenEase(age/.86):shot==='return'?1:0;
-  drawStoryMonkey(273+172*jump,434-94*jump-105*Math.sin(jump*Math.PI),1,1.82-.68*jump,0,jump===0);
+  if(jump>.8)sevenOval(445,346,13*heavenEase((jump-.8)*5),3,'#893f3488');
+  drawStoryMonkey(273+172*jump,434-89*jump-105*Math.sin(jump*Math.PI),1,1.82-.68*jump,0,jump===0);
 }
 function sevenFlight(){
   const age=t-seventhFlipAt,dash=heavenEase((age-.31)/.43),spin=heavenEase(age/.31);
@@ -11517,7 +11666,7 @@ function sevenMountain(){
   }
   drawMountainValley(seventhShot==='alone'||seventhPhase==='complete');
   const u=heavenEase((age-1.25)/2),landed=age>=3.25;
-  if(!landed)drawStoryMonkey(323+157*u,95+365*u,1,1.44,-.85+u*.5);
+  if(!landed)drawStoryMonkey(323+157*u,95+365*u,1,1.36-.44*u,-.85+u*.5);
   const lift=-495*(1-u);
   if(u<.6){
     ctx.save();ctx.globalAlpha=1-heavenEase((u-.28)/.32);
@@ -11529,14 +11678,25 @@ function sevenMountain(){
   }
   if(landed){
     const rise=heavenEase((age-3.58)/1.07);
-    sevenOval(480,463,65,16,'#152c29');
-    ctx.save();ctx.beginPath();ctx.rect(431,396,98,73);ctx.clip();
-    monkey(475,468-39*rise,1,false,1.73,false,true);
+    // A narrow break in the talus leaves only the brow, muzzle and fingertips
+    // above ground. Keep the torso behind the foreground rubble at every pose.
+    sevenOval(480,463,31,9,'#112523');
+    ctx.save();ctx.beginPath();ctx.rect(465,437,30,32);ctx.clip();
+    monkey(479,472-22*rise,1,false,.89,false,false);
     ctx.restore();
     for(const side of [-1,1]){
-      const xx=480+side*32;
-      sevenOval(xx,469,10,6,'#c78442');
-      for(let j=0;j<3;j++)rect(xx-8+j*6,469,4,6,'#f1bd76');
+      sevenAt(480,468,1,side);
+      poly([[11,-2],[15,-12],[20,-15],[35,-6],[43,3],[14,5]],'#243f36');
+      poly([[14,-6],[21,-14],[32,-6],[23,-8]],'#78904e');
+      ctx.restore();
+    }
+    poly([[440,475],[460,465],[473,469],[483,466],[496,468],[511,464],[524,477]],'#3b5c3c');
+    poly([[452,473],[460,465],[474,469],[493,467],[502,470],[477,472]],'#788743');
+    if(rise>.55){
+      const reach=seventhShot==='alone'?3*Math.sin(t*2.6):0;
+      const xx=494+reach;
+      sevenOval(xx,468,4,2.5,'#a06a3e');
+      for(let j=0;j<3;j++)rect(xx-3+j*2.4,467,1.7,3,'#ebbd77');
     }
     for(let i=0;i<66;i++){
       const dust=age-3.25;
@@ -11600,6 +11760,7 @@ function drawChapterSeven(){
   else if(seventhShot==='execution')sevenExecution();
   else if(['report','order'].includes(seventhShot))drawHeavenAudience(seventhShot);
   else if(seventhPhase==='execution'||seventhRooms.includes(seventhPhase))drawFurnaceChamber(seventhPhase,seventhShot);
+  else if(seventhShot==='thunderArmy')drawThunderArrival();
   else if(seventhPhase==='battle')drawSeventhBattle();
   else if(['journey','temple'].includes(seventhShot))sevenTemple();
   else if(['intro','reveal'].includes(seventhPhase))sevenAudienceOutside();
