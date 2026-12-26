@@ -184,6 +184,8 @@
   width: 100%;
   height: var(--action-size);
   padding: 0 3px;
+  text-wrap: balance;
+  line-height: 1.18;
   font-size: 12px;
   font-weight: 700;
   color: #fff1c8;

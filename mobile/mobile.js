@@ -128,13 +128,13 @@ function updateMobileControls() {
     showMobileAction('mobileInteract', !!interaction, interaction);
     const tigerAttack = ready && transformedForm?.id === 'tiger';
     showMobileAction('staffButton', tigerAttack || (combat && (stamina >= SLAM_STAMINA_COST || (player.ground && !(combo === 4 && t - swingAt < 1.02)))), tigerAttack ? '撕咬' : '挥棒');
-    showMobileAction('giantStaffButton', advanced && player.ground && energy >= 1 && stamina >= 100, chapter === 7 ? '巨棍' : '巨化');
+    showMobileAction('giantStaffButton', advanced && player.ground && energy >= 1 && stamina >= 100, '巨棍');
     showMobileAction('bindButton', !!bindingTarget);
     showMobileAction('cloneButton', cloneFloor && clonesAllowed());
     showMobileAction('spellButton', ready && ((transformedForm && transformedForm.id !== 'cloud') || (travel && energy >= 2)),
       transformedForm && transformedForm.id !== 'cloud' ? '解除变化' : '变化');
     showMobileAction('summonButton', combat && energy >= 7 && canSummonDemons() && !!summonFloor() && !combatClones.some(unit => unit.hp > 0 && unit.summoned));
-    showMobileAction('powerButton', field && !!progress.skills?.powerUp && (powerUpActive() || (ready && !transformedForm && energy >= 3)), powerUpActive() ? '解除巨化' : '巨化');
+    showMobileAction('powerButton', field && chapter >= 2 && !!progress.skills?.powerUp && (powerUpActive() || (ready && !transformedForm && energy >= 3)), powerUpActive() ? '解除巨化' : '巨化');
     showMobileAction('cloudButton', ready && (transformedForm?.id === 'cloud' || (canCastTravelSpell(true) && !(chapter === 2 && region === 'hall') && !(chapter === 4 && fourthScene === 'stable') && energy >= 5)));
   }
   requestAnimationFrame(updateMobileControls);

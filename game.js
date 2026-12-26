@@ -122,6 +122,11 @@ function placePlayerOnGround(route,x){
 }
 function reset(){
   skyShot='';thirdDream=null;armorConfiscated=false;
+  clearGuardControl();
+  clearNezhaFire();
+  erlangStunUntil=0;
+  energy=0;learned=false;hasStaff=false;combo=0;swingAt=-Infinity;
+  player.face=1;
   $('toast').textContent='';toastUntil=0;
   $('dialog').classList.remove('sky-dialog');frostFrozenUntil=0;frostSlowUntil=0;$('heavenBossHud').classList.remove('elite-health');powerUpUntil=0;$('armyBossHud').hidden=true;death=null;$('dialog').classList.remove('orchard-dialog');$('giantStaffButton').hidden=true;$('cloneButton').hidden=true;$('bindButton').hidden=true;$('deathPanel').hidden=true;$('cloudButton').hidden=true;$('heavenBossHud').hidden=true;$('heavenWarning').hidden=true;$('practiceNext').hidden=true;clearTransformation();slamActive=false;slamImpact=null;health=100;maxHealth=100;lives=3;immuneUntil=0;damageNumbers.length=0;effectRings.length=0;$('stamina').hidden=true;stamina=100;flightTrialDone=false;$('health').hidden=true;$('staffButton').hidden=true;$('flightDown').hidden=true;jumpRequestedUntil=-1;chapter=1;$('chapterLabel').textContent='CHAPTER 01 / 花果山';$('energy').hidden=true;$('spellButton').hidden=true;seatedAt=null;escort=false;afterTalk=null;followers.forEach((monkey,i)=>Object.assign(monkey,{x:followerStarts[i],y:418,vy:0,ground:true,face:1,moving:false,landing:null}));$('quest').hidden=true;particles.length=0;storyIndex=0;score=0;activeQuiz=null;found=false;challenged=false;ending=false;checkpoint=90;cam=0;peaches.forEach(p=>p.taken=false);placePlayerOnGround(platforms,90);$('ending').hidden=true;$('pausePanel').hidden=true;$('chapterPanel').hidden=true;$('dialog').hidden=true;$('hud').hidden=true;$('touch').hidden=true;paused=false;keys.clear();}
 function start(){reset();restoreVitals();mode='story';$('cover').hidden=true;$('pause').hidden=false;$('status').textContent='序章 · 灵根育孕源流出';showLine();tone(392);}
@@ -311,6 +316,7 @@ function pause(){
 }
 function manualSave(){
   if(mode==='play')return saveCurrentCheckpoint();
+  if(mode==='story')return writeGameSave({chapter:1,intro:true});
   return writeGameSave(progress.slots[chapter]??{chapter,intro:true});
 }
 function loadChapter(n){
@@ -330,6 +336,7 @@ function loadChapter(n){
   escort=!!saved.escort;
   checkpoint=saved.x||90;
   placePlayerOnGround(platforms,checkpoint);
+  cam=Math.max(0,Math.min(2540,player.x-330));
   peaches.forEach((p,i)=>p.taken=!!saved.taken?.[i]);
   $('cover').hidden=true;
   $('pause').hidden=false;
@@ -611,79 +618,123 @@ function drawWindGrass(x,y,width){
     rect(x+i,y-1,2,1,'#b9be7e');
   }
 }
+// Local coordinates put the centre of the head at (2, 6). The idle feet stay
+// on the baseline while the head, scarf and tail follow separate motion.
+const monkeyCoats=[
+  ['#75311e','#c65a1c','#fd9c23','#ffdc67'],
+  ['#572c26','#915039','#cf7951','#edb26c'],
+  ['#73391f','#bc642d','#eb9650','#ffd480'],
+  ['#64534d','#988475','#cfbea1','#fff3cf'],
+  ['#482536','#7c3b2a','#bb5732','#f2a859']
+];
 function monkey(x,y,face=1,walk=false,scale=1,crown=false,armored=false,pose={}){
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.scale(face*scale,scale);
   armored=armored&&!armorConfiscated;
-  const sprint=pose.sprint??false;
-  const phase=t*(sprint?22:15);
-  const stride=pose.stride??(walk?1:0);
-  const step=Math.sin(phase)*stride;
-  const bob=stride>0?0:Math.sin(t*4)*.35;
-  const airborne=pose.air??0;
-  ctx.translate(0,bob);
-  ctx.rotate((pose.lean??0)*face);
-  const troop=pose.troop||0;
-  const ink='#422832',fur=['#aa5023','#915138','#bf7342','#938478'][troop%4];
-  const lit=['#f6a535','#c78149','#efa15b','#d1b89a'][troop%4];
-  const tail=1.9*Math.sin(t*3.9+troop);
-  poly([[-6,22],[-14,24],[-21,21],[-25,15+tail],[-25,9+tail],[-21,5+tail],[-16,6+tail],[-15,11+tail],[-19,12+tail],[-20,10+tail],[-21,14+tail],[-17,18],[-7,17]],ink);
-  poly([[-8,21],[-16,22],[-22,18+tail],[-24,10+tail],[-21,6+tail],[-17,7+tail],[-17,10+tail],[-20,8+tail],[-22,10+tail],[-21,16+tail],[-15,19],[-6,18]],fur);
-  rect(-22,7+tail,4,1.5,lit);
-  for(const side of [-1,1]){
-    const hip=side*5,swing=step*side;
-    const toe=hip+swing*(sprint?10:5)+airborne*side*2;
-    const lift=Math.max(0,swing)*(sprint?8:4)+Math.abs(airborne)*(side>0?4:2);
-    const knee=(hip+toe)/2+2,sole=37-lift;
-    poly([[hip-4,24],[hip+4,24],[knee+4,sole-6],[toe+3,sole-4],[toe+6,sole-3],[toe+6,sole],[toe-3,sole],[toe-4,sole-5],[knee-4,sole-6]],ink);
-    poly([[hip-3,26],[hip+3,26],[knee+2,sole-6],[toe+2,sole-3],[toe-2,sole-3],[knee-3,sole-6]],armored?'#244653':fur);
-    rect(toe-2,sole-3,7,2,armored?'#efb340':'#e7a969');
-    rect(toe,sole-3,4,1,'#ffdf90');
+  const troop=pose.troop||0, elder=troop===3;
+  const [shadow,fur,lit,rim]=monkeyCoats[troop?1+(troop-1)%4:0];
+  const ink='#321e28', skin=elder?'#ffd6a2':'#ffc177';
+  const sprint=pose.sprint, stride=pose.stride??(walk?1:0), air=pose.air??0;
+  const phase=t*(sprint?21:14)+troop*.89;
+  const pace=air?0:stride, step=Math.sin(phase)*pace;
+  const lift=Math.abs(step)*(sprint?2:1), idle=Math.sin(t*3+troop)*.45;
+  const foot=pose.baseline??36;
+  sevenAt(x,y,scale,face);
+  const trail=Math.sin(t*4+troop)*2;
+  // Curled tail. The tip streams backwards at speed.
+  sevenAt(-6,23-lift,1,1,(sprint?-.52:0)+air*.32);
+  poly([[2,3],[-9,2],[-16,-2],[-19,-9+trail],[-18,-15+trail],[-13,-18+trail],[-7,-17+trail],[-4,-13+trail],[-5,-8+trail],[-10,-7+trail],[-12,-10+trail],[-9,-12+trail],[-12,-13+trail],[-14,-9+trail],[-12,-5],[-6,-3],[1,-3]],ink);
+  poly([[2,1],[-9,0],[-15,-3],[-18,-10+trail],[-16,-15+trail],[-11,-17+trail],[-6,-14+trail],[-6,-10+trail],[-10,-9+trail],[-7,-12+trail],[-12,-15+trail],[-15,-12+trail],[-14,-6],[-10,-3],[1,-2]],fur);
+  rect(-14,-16+trail,6,2,lit);rect(-17,-13+trail,2,5,lit);
+  ctx.restore();
+  for(const d of [-1,1]){
+    const hip=d*4, swing=d*step;
+    const toe=hip+swing*(sprint?10:6)+air*d*3;
+    const sole=foot-Math.max(0,d*Math.cos(phase))*pace*(sprint?7:4)-Math.abs(air)*(d>0?5:2);
+    const knee=(hip+toe)*.5+2+Math.max(0,swing)*2;
+    poly([[hip-4,23-lift],[hip+4,24-lift],[knee+4,sole-6],[toe+3,sole-4],[toe+6,sole-3],[toe+6,sole],[toe-4,sole],[toe-4,sole-4],[knee-4,sole-6]],ink);
+    poly([[hip-3,25-lift],[hip+3,25-lift],[knee+2,sole-6],[toe+1,sole-4],[toe-2,sole-4]],armored?'#28647b':troop?fur:'#89332b');
+    rect(toe-3,sole-5,6,2,armored?'#ce7c27':shadow);
+    rect(toe-3,sole-3,8,2,armored?'#f4b642':skin);
+    rect(toe+1,sole-3,3,1,armored?'#fff7b6':rim);
   }
-  poly([[-9,17],[8,16],[11,22],[9,30],[-7,31],[-11,27]],ink);
-  poly([[-7,18],[6,16],[9,23],[7,29],[-6,29],[-9,25]],fur);
-  poly([[-4,19],[6,19],[8,26],[4,29],[-3,27]],'#f1b672');
+  // Rotate above the waist, never around the forehead.
+  ctx.translate(0,24-lift);ctx.rotate((pose.lean??0)*face);ctx.translate(0,-24);
+  poly([[-9,15],[7,14],[10,21],[9,27],[4,30],[-9,29],[-11,25]],ink);
+  poly([[-8,17],[6,16],[9,23],[7,27],[-6,28],[-9,24]],fur);
+  poly([[-4,18],[6,17],[7,22],[4,27],[-3,26],[-5,22]],skin);
   if(!troop){
-    const wave=Math.sin(phase*.48)*2;
-    poly([[-5,18],[-14,17+wave],[-20,23+wave],[-14,22+wave],[-16,25+wave],[-7,22],[8,22],[10,17]],'#8e2324');
-    poly([[-6,17],[-14,17+wave],[-18,21+wave],[-11,19+wave],[-4,21],[8,20],[10,17]],'#f34a21');
-    rect(-8,26,17,3,'#593330');rect(2,26,4,3,'#fed465');
-    rect(-7,23,3,2,'#4b2c1b');rect(-4,24,2,1,'#4b2c1b');
+    const flutter=Math.sin(t*7)*2;
+    const end=-21-pace*7;
+    poly([[-6,16],[-16,17+flutter],[end,15+flutter],[end+4,20+flutter],[end-2,23+flutter],[-13,22],[-6,20]],'#932339');
+    poly([[-8,17],[-17,19+flutter],[end,16+flutter],[end+6,21+flutter],[-12,21]],'#ff5325');
+    poly([[-10,22],[9,21],[11,28],[6,28],[4,31],[-2,28],[-8,30],[-12,27]],'#57272a');
+    poly([[-8,23],[8,22],[10,27],[5,27],[4,29],[0,27],[-8,28],[-10,27]],'#ffab2a');
+    for(let j=0;j<4;j++)poly([[-8+j*5,23],[-4+j*5,23],[-5+j*5,26+j%2]],ink);
+    rect(-10,21,20,3,'#193953');rect(0,21,5,3,'#ffe281');
+    poly([[-11,15],[9,14],[11,18],[5,21],[-6,20],[-11,18]],'#992033');
+    rect(-9,16,18,3,'#f8371c');rect(-8,17,7,1,'#ff9e4b');
   }
-  // Swept crest, fur collar and heart-shaped mask.
+  ctx.save();
+  ctx.translate(sprint?2:0,idle-(pose.sleep?0:Math.min(1,pace)*.4));ctx.rotate(air*.08);
+  // Round, light-rimmed ears behind the swept temple fur.
   for(const side of [-1,1]){
-    const ear=side<0?-15:9;
-    rect(ear,5,7,9,ink);rect(ear+1,6,5,7,lit);rect(ear+2,8,3,4,'#c56645');
+    const u=side*12;
+    sevenDisc(u,7,6,ink);sevenDisc(u,7,5,lit);sevenDisc(u+1,7,3,'#ce6042');
+    rect(u-2,4,4,1,rim);
   }
-  poly([[-10,15],[-13,10],[-11,4],[-14,-1],[-8,0],[-10,-5],[-3,-3],[1,-8],[6,-5],[11,-5],[10,-2],[14,1],[13,13],[10,17],[5,20],[-5,19]],ink);
-  poly([[-9,14],[-11,9],[-9,4],[-11,1],[-6,2],[-8,-3],[-2,-1],[1,-6],[6,-3],[9,-4],[8,-1],[12,2],[12,13],[8,17],[0,18]],fur);
-  poly([[-9,5],[-7,1],[-4,2],[-6,-2],[0,0],[2,-5],[5,-2],[8,-3],[7,0],[12,3],[6,2],[4,5],[-1,2]],lit);
-  poly([[-9,9],[-6,12],[-6,7],[-3,15],[5,18],[-4,17],[-9,13]],lit);
-  poly([[-6,9],[-4,5],[0,4],[5,7],[9,4],[12,5],[13,9],[11,11],[14,12],[13,16],[9,18],[1,18],[-5,15]],'#f2ad6d');
-  poly([[-4,6],[0,5],[4,8],[6,8],[10,5],[12,6],[11,11],[7,12],[0,12],[-5,10]],'#ffe3a1');
-  rect(-3,12,4,2,'#ed8460');
-  const blink=pose.sleep||(t+.73*troop)%4.3>4.18;
-  for(const eye of [0,9]){
-    rect(eye,8,3,blink?1:4,ink);
-    if(!blink)rect(eye+.5,8,1.5,1.5,'#ffffe5');
+  const tuft=troop===2?3:0;
+  poly([[-12,3],[-11,-3],[-6,-6],[1,-7-tuft],[9,-5],[14,-1],[15,9],[12,14],[6,17],[-5,17],[-12,12],[-15,10],[-12,8]],ink);
+  poly([[-10,6],[-9,-2],[-4,-5],[2,-6-tuft],[10,-3],[13,1],[12,11],[7,15],[-4,15],[-12,11],[-9,9]],fur);
+  if(!troop){
+    poly([[-10,1],[-16,-5],[-7,-4],[-10,-10],[-2,-7],[5,-12],[4,-7],[12,-8],[10,-4],[15,0],[4,3],[-4,1]],ink);
+    poly([[-8,1],[-13,-4],[-5,-2],[-8,-8],[-2,-5],[3,-9],[2,-5],[10,-7],[8,-3],[13,0],[5,4]],lit);
+    poly([[-8,-6],[-1,-4],[3,-8],[0,-2],[-5,-2]],rim);
+    poly([[-12,-3],[-2,0],[2,-2],[9,-4],[5,4],[-3,1]],fur);
+  }else{
+    poly([[-10,0],[-6,-5],[3,-5-tuft],[10,-2],[3,-2],[-4,1]],lit);
+    if(elder)poly([[-5,11],[13,12],[10,19],[6,18],[3,22],[-2,18]],rim);
   }
-  if(!troop&&!blink){
-    poly([[-3,5],[3,6],[4,8],[0,7]],ink);
-    poly([[8,7],[12,4],[13,5],[9,8]],ink);
+  poly([[-11,3],[-6,6],[-4,2],[2,2],[5,5],[9,1],[13,1],[14,10],[8,16],[-4,15],[-10,10],[-7,10]],lit);
+  // The dark border around the heart-shaped mask stays legible at 1x.
+  poly([[-6,5],[-3,1],[1,1],[5,4],[9,1],[13,2],[15,6],[13,10],[15,12],[12,16],[5,18],[-3,16],[-7,12]],shadow);
+  poly([[-5,5],[-3,2],[1,2],[5,6],[9,2],[12,3],[14,6],[12,11],[4,14],[-6,11]],'#ffe4a2');
+  poly([[-5,10],[1,9],[5,10],[11,9],[14,11],[13,14],[9,16],[2,16],[-4,14]],skin);
+  rect(-4,10,4,2,'#f08b60');rect(6,10,3,1.5,'#873e32');
+  const blink=pose.sleep||(t+.71*troop)%4.1>4;
+  for(const u of [0,10]){
+    rect(u-1,blink?8:6,3,blink?1:4,ink);
+    if(!blink){rect(u,6,1,1,'#fffceb');rect(u,9,1,1,'#bb5631');}
   }
-  rect(6,12,3,1.5,'#8c4130');rect(4,15,6,1,'#933c2a');rect(3,14,1,1,'#933c2a');
-  if(troop===3)poly([[-5,14],[4,18],[10,17],[7,23],[3,21],[0,23]],'#ffe6bc');
-
-  if(crown){
-    rect(-10,-8,23,4,'#e9bb5f');
-    for(let i=0;i<3;i++)rect(-9+i*9,-14,5,7,'#edca70');
+  if(!blink&&!troop){
+    poly([[-5,2],[1,3],[4,6],[1,6],[-3,4]],ink);
+    poly([[7,6],[10,3],[14,2],[11,5]],ink);
   }
+  rect(3,13,8,1,'#833833');rect(2,12,2,1,'#833833');
+  if(crown||armored)drawMonkeyCrown(armored);
+  ctx.restore();
   if(armored)drawWukongArmor();
   ctx.restore();
 }
+function drawMonkeyCrown(armored){
+  if(armored)for(const d of [-1,1]){
+    sevenAt(1,-6,1,d);
+    const drift=Math.sin(t*4+d)*2;
+    poly([[3,4],[7,-9],[17,-19+drift],[30,-19+drift],[21,-12+drift],[13,-10],[7,3]],'#712136');
+    poly([[5,0],[9,-9],[19,-18+drift],[28,-18+drift],[20,-14+drift],[13,-12],[7,1]],'#ff4830');
+    poly([[5,0],[13,-13],[25,-17+drift],[15,-12],[9,-6]],'#ffcb56');
+    rect(19,-17+drift,5,2,'#165771');rect(20,-17+drift,2,1,'#78eee0');
+    ctx.restore();
+  }
+  poly([[-13,-6],[-6,-4],[-4,-10],[1,-14],[6,-9],[7,-5],[14,-7],[12,0],[1,3],[-11,0]],'#743218');
+  poly([[-11,-5],[-4,-3],[-3,-9],[1,-12],[5,-8],[6,-3],[12,-5],[11,-1],[1,1],[-10,-1]],'#f4a324');
+  rect(-10,-3,22,2,'#ffe77a');rect(-6,-2,5,1,'#fff8c3');
+  poly([[-4,-5],[1,-11],[6,-5],[1,2]],'#fff7a2');
+  poly([[-2,-5],[1,-9],[4,-5],[1,0]],armored?'#a2112b':'#307881');
+  rect(0,-7,2,2,'#fff8c3');
+}
+
+const GIANT_BODY_SCALE=1.76;
 function drawPlayerMonkey(x,y,face,walk,scale=1,crown=false,armored=false){
-  if(powerUpActive()){y-=28*scale;scale*=1.76;}
+  if(powerUpActive()){y-=33*(GIANT_BODY_SCALE-1)*scale;scale*=GIANT_BODY_SCALE;}
   const comboFlip=combo===4&&t-swingAt<staffMoves[3].time;
   const spin=comboFlip?(t-swingAt)/staffMoves[3].time:(t-airFlipAt)/.36;
   const live=mode==='play'||erlangChaseActive();
@@ -694,7 +745,7 @@ function drawPlayerMonkey(x,y,face,walk,scale=1,crown=false,armored=false){
   const lift=live&&slamActive?heavenEase((t-swingAt)/(slamGiant?GIANT_STAFF_WINDUP:SLAM_WINDUP)):0;
   const slamSwing=live&&slamActive?staffSlamSwing():0;
   const sprint=live&&walk&&Math.abs(player.vx)>=SPRINT_SPEED;
-  const pose={stride,sprint,air,lean:face*((sprint?.19:0)+air*-.12+strike*.2-lift*.17+slamSwing*.43)};
+  const pose={stride,sprint,air,baseline:33,lean:face*((sprint?.19:0)+air*-.12+strike*.2-lift*.17+slamSwing*.43)};
   if(!live||spin>=1||(!comboFlip&&player.ground)){
     monkey(x,y,face,walk,scale,crown,armored,pose);
     return;
@@ -702,33 +753,29 @@ function drawPlayerMonkey(x,y,face,walk,scale=1,crown=false,armored=false){
   ctx.save();
   ctx.translate(x,y+17*scale);
   ctx.rotate(heavenEase(spin)*Math.PI*2*(comboFlip?swingFacing:face));
-  monkey(0,-17*scale,face,false,scale,crown,armored,{air:-1});
+  monkey(0,-17*scale,face,false,scale,crown,armored,{air:-1,baseline:33});
   ctx.restore();
 }
 function drawWukongArmor(){
-  const ink='#672e22',gold='#f2a629',light='#fff29b';
-  for(const side of [-1,1]){
-    sevenAt(2,-4,1,side);
-    const tip=-20+Math.sin(t*4+side)*2;
-    poly([[3,2],[8,-11],[17,tip],[26,tip+1],[18,tip+3],[11,-10],[6,2]],'#a82530');
-    poly([[6,0],[11,-11],[19,tip+1],[25,tip+1],[18,tip+4],[12,-9]],'#ff6441');
-    rect(17,tip+1,4,2,light);
+  const ink='#592735',bronze='#9b4b1e',gold='#f4ab29',light='#fff1a1';
+  rect(-10,18,20,12,ink);
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    for(let i=0;i<3;i++){
+      const v=19+i*3;
+      poly([[0,v],[8,v-2],[10,v],[8,v+2],[0,v+4]],bronze);
+      poly([[0,v],[8,v-1],[8,v+1],[0,v+3]],gold);
+      rect(3,v,4,1,light);
+    }
+    poly([[5,20],[9,15],[17,17],[14,20],[16,22],[9,25],[5,23]],ink);
+    poly([[6,20],[10,16],[15,17],[12,20],[14,21],[9,24],[6,22]],gold);
+    poly([[7,19],[10,16],[14,17],[10,18]],light);
+    rect(9,20,3,2,bronze);rect(10,20,1,1,light);
     ctx.restore();
   }
-  rect(-11,-5,24,6,ink);rect(-10,-4,22,4,gold);rect(-9,-4,20,1,light);
-  poly([[-2,-1],[2,-10],[6,-2],[3,3]],light);
-  rect(1,-5,3,4,'#be3626');
-  rect(-9,19,19,12,ink);
-  for(let i=0;i<3;i++){
-    rect(-7,20+i*3,15,2,gold);rect(-5,20+i*3,8,1,light);
-  }
-  for(const side of [-1,1]){
-    sevenAt(side*9,19,1,side);
-    poly([[-3,0],[1,-3],[5,-1],[7,5],[1,7],[-3,5]],ink);
-    rect(-2,0,7,4,gold);rect(-1,-1,5,2,light);
-    ctx.restore();
-  }
-  rect(-9,28,19,3,'#a02c28');rect(-1,28,4,3,light);
+  rect(-10,27,20,3,'#a32428');rect(-3,26,7,4,light);rect(-1,27,3,2,'#16887d');
+  poly([[-4,18],[0,17],[5,18],[0,24]],ink);
+  poly([[-3,18],[3,18],[0,22]],light);
 }
 // Offset the drawing only. Camera motion and moving platforms never enter the phase.
 function peachLift(time){return 3*Math.sin(time*Math.PI/2.7);}
@@ -1575,8 +1622,9 @@ function skyDialogue(beats,done){
 let caveMonkeyGone=false;
 
 function chapterTwoSave(){
+  ensureLessonPeaches();
   return writeGameSave({
-    chapter:2,phase:region,energy,learned,flightTrialDone,peaches:[...collected],checkpoint,...vitalSave()
+    chapter:2,phase:region,energy,learned,flightTrialDone,complete:flightTrialDone,peaches:[...collected],checkpoint,...vitalSave()
   });
 }
 function chapterTwoQuest(title){
@@ -1625,6 +1673,7 @@ function startChapterTwo(saved){
   checkpoint=region==='hall'?bodhiHall.entry:(saved?.checkpoint??90);
   if(region==='shore'&&checkpoint===1550)checkpoint=1640;
   placePlayerOnGround(secondRoutes[region],checkpoint);
+  cam=Math.max(0,Math.min(1010,player.x-320));
   $('cover').hidden=true;
   $('pause').hidden=false;
   $('chapterLabel').textContent='CHAPTER 02 / 漂洋寻仙';
@@ -1651,6 +1700,15 @@ function startChapterTwo(saved){
     ['老猴','我听说，神仙和佛能够超脱生死。大王若想求个明白，可以出海去访一访。'],
     ['美猴王','那我便渡海去寻师，求个长生之法。']
   ],()=>openSecondRoute('找到海边的帆船'),index=>{if(index===1)caveMonkeyGone=true;});
+}
+function ensureLessonPeaches(){
+  // A cloud ride or reloading mid-lesson can spend the last available spirit.
+  if(chapter!==2||region!=='shore'||!learned||flightTrialDone||transformedForm||energy>=2)return;
+  let available=energy;
+  for(let i=0;i<secondPeaches.shore.length;i++)if(!collected.has('shore'+i))available++;
+  for(let i=secondPeaches.shore.length-1;available<2&&i>=0;i--){
+    if(collected.delete('shore'+i))available++;
+  }
 }
 function openSecondRoute(quest){
   mode='play';
@@ -1685,6 +1743,7 @@ function arriveAcrossSea(){
 }
 function bodhiQuest(){
   if(region==='hall')return learned?'出观练习七十二变':'向右走，拜见菩提祖师';
+  if(flightTrialDone)return '继续修炼 · F 施展七十二变';
   return learned?'拾桃补充元气，按 F 施展七十二变':'拜见菩提祖师';
 }
 function nearBodhiDoor(){
@@ -1731,13 +1790,14 @@ let powerUpUntil=0;
 function powerUpActive(){return powerUpUntil>0&&t<powerUpUntil;}
 function togglePowerUp(){
   if(chapter===7&&seventhPhase!=='battle')return;
-  if(mode!=='play'||paused||!progress.skills?.powerUp)return;
+  if(chapter<2||mode!=='play'||paused||!progress.skills?.powerUp)return;
   if(powerUpActive()){powerUpUntil=0;toast('已解除巨化');return;}
   if(transformedForm||slamActive||playerFrozen())return;
   if(energy<3){toast('巨化需要 3.0 灵气');return;}
   energy-=3;
   renderEnergy();
   powerUpUntil=t+15;
+  saveCurrentCheckpoint();
   scatter(player.x+12,player.y+16,36,['#ffdf88','#fff5c6'],100);
   chirp(132,530,.45,0,.16,'triangle');
   toast('巨化 · 15 秒');
@@ -1747,7 +1807,7 @@ function canCastTravelSpell(allowPowerUp=false){
 }
 function castTransform(){
   if(mode==='play'&&!paused&&transformedForm&&transformedForm.id!=='cloud'){
-    endTravelSpell();
+    if(endTravelSpell())return;
     toast('已解除七十二变');
     return;
   }
@@ -1806,9 +1866,12 @@ function updateChapterTwo(dt){
   const p=player;
   const route=secondRoutes[region];
   if(region==='shore')moveShoreLifts();
-  if(updateTransformation(dt,route))return;
-  updateRun(dt);
-  moveOnPlatforms(route,dt);
+  const traveling=updateTransformation(dt,route);
+  if(mode!=='play')return;
+  if(!traveling){
+    updateRun(dt);
+    moveOnPlatforms(route,dt);
+  }
   if(p.y>590){fallAndRespawn(route);if(mode!=='play')return;}
   if(region==='shore'){
     checkShoreTraps(route);
@@ -1832,6 +1895,7 @@ function updateChapterTwo(dt){
     tone(740,.09);
     chapterTwoSave();
   });
+  if(traveling)return;
   if(region==='hall'){
     cam+=(Math.max(0,Math.min(bodhiHall.width-W,p.x-490))-cam)*Math.min(1,dt*7);
     $('area').textContent='斜月三星洞 · 祖师内堂';
@@ -1917,22 +1981,21 @@ function clearTransformation(){
   $('cloudButton').setAttribute?.('aria-label','驾筋斗云');
 }
 function endTravelSpell(){
+  const lesson=chapter===2&&region==='shore'&&learned&&!flightTrialDone&&transformedForm&&transformedForm.id!=='cloud';
   clearTransformation();
   $('counts').textContent=chapter>=3&&hasStaff?'如意金箍棒':'';
   $('hint').textContent='F 七十二变，S 驾筋斗云，长按 Z 疾跑。';
+  if(lesson){
+    flightTrialDone=true;
+    finishChapterTwo();
+    return true;
+  }
+  ensureLessonPeaches();
+  return false;
 }
 function updateTransformation(dt,route){
   if(!transformedForm)return false;
-  if(t>=transformedUntil){
-    const wasCloud=transformedForm.id==='cloud';
-    endTravelSpell();
-    if(chapter===2&&!flightTrialDone&&!wasCloud){
-      flightTrialDone=true;
-      finishChapterTwo();
-      return true;
-    }
-    return false;
-  }
+  if(t>=transformedUntil)return endTravelSpell();
   updateTigerBite();
   $('counts').textContent=transformedForm.name+' '+Math.ceil(transformedUntil-t)+' 秒';
   const direction=Number(keys.has('ArrowRight')||(!hasGiantStaffSkill()&&keys.has('KeyD')))-Number(keys.has('ArrowLeft')||(chapter<3&&keys.has('KeyA')));
@@ -2061,7 +2124,7 @@ function drawChapterTwo(){
     const x=145+voyageTime*155;
     const y=451+Math.sin(t*3)*4;
     drawSailboat(x,y);
-    monkey(x-25,y-35,1,false,.85);
+    monkey(x-25,y-31,1,false,.85);
     for(let i=0;i<17;i++)rect(x-63-i*6,y+9+i%3*4,4,1,'#c0e8d0');
     return;
   }
@@ -2219,6 +2282,7 @@ function drawBodhiLantern(x,y){
 }
 
 function drawBodhiMaster(x,y){
+  glow(x-4,y-85,86,'#fff8be66');
   sevenAt(x,y,1.32);
   const ink='#382e36',pearl='#fff3d1',jade='#428983',robe='#18424c';
   sevenOval(0,-5,43,7,'#542e24');sevenOval(0,-8,41,6,'#d39745');
@@ -2237,6 +2301,13 @@ function drawBodhiMaster(x,y){
   poly([[-14,-48],[10,-50],[8,-26],[-9,-27]],'#ead6a5');
   poly([[9,-49],[15,-44],[-9,-26],[-14,-30]],jade);
   for(let i=0;i<9;i++)sevenOval(i*2.7-12,-37+8*Math.sin(i*.39),1.7,1.7,'#b15b32');
+  for(const side of [-1,1]){
+    sevenAt(0,0,1,side);
+    poly([[4,-15],[20,-20],[29,-17],[36,-15],[31,-12],[12,-11]],'#277271');
+    poly([[5,-14],[20,-18],[31,-15],[22,-15],[14,-13]],'#f7db89');
+    sevenDisc(20,-37,4,'#e5bc67');sevenDisc(20,-37,2,'#85fff1');
+    ctx.restore();
+  }
   sevenOval(-5,-65,16,16,ink);
   sevenOval(1,-85,7,7,ink);sevenOval(1,-85,5,6,pearl);
   rect(-7,-81,16,4,'#b98435');rect(-13,-81,28,1,'#ffe9a3');
@@ -2249,8 +2320,16 @@ function drawBodhiMaster(x,y){
     poly([[xx-1,-64],[xx+1,-67],[xx+9,-68],[xx+5,-65]],pearl);
   }
   rect(-11,-60,2,2,'#ba7354');
+  rect(-12,-72,10,1,'#da9368');rect(-9,-70,8,1,'#eaa170');
+  poly([[2,-75],[8,-81],[14,-77],[10,-69],[6,-71]],'#e7bd62');
+  sevenDisc(9,-76,3,'#256f75');rect(8,-78,2,2,'#b9ffed');
+  poly([[10,-70],[17,-65],[23,-46],[16,-55],[14,-47],[10,-60]],'#8aaba7');
   poly([[-17,-55],[-11,-58],[-4,-55],[3,-58],[1,-44],[-7,-33],[-11,-29],[-15,-33],[-16,-42]],'#bec7b6');
   poly([[-17,-54],[-11,-57],[-5,-54],[1,-55],[-5,-40],[-13,-30],[-10,-43],[-15,-38]],pearl);
+  const sway=Math.sin(t*2.4)*1.5;
+  poly([[-16,-51],[-10,-42],[-11+sway,-30],[-16+sway,-25],[-14,-36]],'#fef8dd');
+  poly([[-7,-51],[-4,-44],[-9+sway,-30],[-6,-41]],'#8fb4ae');
+  poly([[-12,-57],[-4,-58],[1,-62],[-2,-56],[5,-51],[-1,-51]],'#fffbe9');
   rect(-13,-53,5,1,'#a57253');
   poly([[6,-70],[11,-68],[12,-48],[20,-34],[9,-39],[5,-53]],pearl);
   poly([[-20,-38],[-9,-31],[-2,-31],[0,-23],[-17,-21],[-24,-27]],jade);
@@ -2258,6 +2337,7 @@ function drawBodhiMaster(x,y){
   // Bamboo-handled whisk tucked into the sleeve.
   poly([[20,-22],[17,-22],[-21,-48],[-21,-51]],'#ab6436');
   poly([[-21,-51],[-28,-47],[-29,-29],[-39,-17],[-31,-19],[-24,-28],[-19,-47]],pearl);
+  for(let i=0;i<3;i++)poly([[-23,-48],[-26-i,-30],[-36-i*2+sway,-19],[-30-i*2,-28]],'#ccdac7');
   rect(-24,-49,6,4,'#dfaa48');rect(10,-30,6,6,'#ffd194');
   ctx.restore();
 }
@@ -2467,10 +2547,11 @@ const deathBook=[
 
 function saveChapterThree(){
   return writeGameSave({
+    defeated:demons.filter(d=>d.hp<=0).map(d=>d.spawnId),
     chapter:3,scene:thirdScene,hallEntered,hasStaff,energy,thirdPeaches:[...thirdPeachesTaken],trained,dragonSpoken,namesCleared,returnedFromUnderworld,checkpoint,...vitalSave()
   });
 }
-function resetDemons(){
+function resetDemons(defeated=[]){
   const spawns=thirdScene==='palace'&&hasStaff?[
     {x:637,min:616,max:670,y:373,dir:1,kind:'shrimp'},
     {x:521,min:477,max:553,y:403,dir:1,kind:'crab'},
@@ -2497,7 +2578,8 @@ function resetDemons(){
   };
   demons=spawns.map(demon=>{
     const spec=stats[demon.kind];
-    return {...demon,...spec,maxHp:spec.hp,strikeAt:0,readyAt:0,vy:0,ground:true,aggro:false,landing:null};
+    const spawnId=demon.kind+'-'+demon.x;
+    return {...demon,...spec,spawnId,hp:defeated.includes(spawnId)?0:spec.hp,maxHp:spec.hp,strikeAt:0,readyAt:0,vy:0,ground:true,aggro:false,landing:null};
   });
 }
 function startChapterThree(saved){
@@ -2527,8 +2609,9 @@ function startChapterThree(saved){
   swingAt=-Infinity;
   combo=0;
   bookPage=0;
-  resetDemons();
+  resetDemons(saved?.defeated);
   placePlayerOnGround(currentThirdRoute(),checkpoint);
+  cam=Math.max(0,Math.min(930,player.x-315));
   $('cover').hidden=true;
   $('hud').hidden=false;
   $('pause').hidden=false;
@@ -2590,6 +2673,12 @@ function saveCurrentCheckpoint(){
 function showDamage(x,y,amount,isPlayer=false,critical=false){
   damageNumbers.push({x,y,amount,isPlayer,critical,at:t});
 }
+// Flying forms stop descending at y=350. Let the bottom of the cloud
+// brush low fruit without increasing pickup range above or to either side.
+function withinPeachHeight(y,radius){
+  const dy=y-(player.y+17);
+  return dy>=-radius&&dy<=(transformedForm?.flight?41:radius);
+}
 function healFromPeach(){
   const amount=roundHealth(Math.min(20,maxHealth-health));
   health=roundHealth(health+amount);
@@ -2604,6 +2693,9 @@ function hurtPlayer(amount,combat=false){
   refreshHealth();
 }
 function respawnPlayer(route){
+  clearGuardControl();
+  frostFrozenUntil=frostSlowUntil=erlangStunUntil=0;
+  if(chapter===4&&fourthScene==='nezha')clearNezhaFire();
   if(chapter===7){
     clearSeventhCombat();
     placePlayerOnGround(seventhCourt,seventhCourtCheckpoint);
@@ -2620,6 +2712,7 @@ function respawnPlayer(route){
     $('counts').textContent=chapter>=3&&hasStaff?'如意金箍棒':'';
   }
   placePlayerOnGround(route,checkpoint);
+  ensureLessonPeaches();
   const maxCam=chapter===1?2540:chapter===2?1010:chapter===3?930:chapter===4?fourthCameraLimit():fifthCameraLimit();
   cam=Math.max(0,Math.min(maxCam,player.x-315));
   immuneUntil=t+.85;
@@ -3209,6 +3302,7 @@ function hitEnemy(demon,damage,critical=false,attacker=player,damageAlreadyBoost
   demon.readyAt=t+.34;
   scatter(demon.x,demon.y-18,damage>=30?48:20+combo*5,['#f6c575','#fcdfae','#aa6975'],85);
   playStaffContact(damage>=26,critical);
+  if(chapter===3&&demon.spawnId&&demon.hp===0)saveChapterThree();
 }
 function landStaffSlam(){
   const giant=slamGiant;
@@ -3236,6 +3330,7 @@ function landStaffSlam(){
   }
 }
 function staffTargets(){
+  if(chapter<3)return [];
   if(chapter===7)return seventhPhase==='battle'?seventhEnemies:[];
   if(chapter>=5)return fifthScene==='invasion'?invasionEnemies.concat(armyFootmen):fifthScene==='duel'?[erlangBoss,...erlangRetinue]:fifthScene==='banquet'&&drankWine?banquetGuards:[];
   if(chapter===4)return fourthScene==='escape'?heavenGuards:fourthScene==='giant'&&giantBoss?[giantBoss,...giantGuards]:fourthScene==='nezha'&&nezhaBoss?[nezhaBoss]:[];
@@ -3375,23 +3470,21 @@ function updateChapterThree(dt){
   const route=currentThirdRoute();
   const hall=royalHalls[thirdScene];
   const doorLimit=hall&&!hallEntered?hall.door-player.w:Infinity;
-  if(updateTransformation(dt,route)){
+  const traveling=updateTransformation(dt,route);
+  if(traveling){
     player.x=Math.max(hallEntered?hall.door-24:0,Math.min(player.x,doorLimit));
     if(thirdScene==='palace'&&!dragonSpoken)player.x=Math.min(player.x,1020);
-    if(thirdCombatActive())updateDemons(dt);
-    if(health===0){clearTransformation();loseLife(route);}
-    return;
-  }
-  const limit=Math.min(doorLimit,thirdScene==='palace'&&!dragonSpoken?1030:Infinity);
-  moveStaffPlayer(route,dt,limit,hallEntered?hall.door-24:0);
-  if(thirdScene==='palace'&&!dragonSpoken&&atRoyalThrone(hall)){meetDragon();return;}
-  if(thirdScene==='underworld'&&!namesCleared){
-    if(atRoyalThrone(hall)){meetUnderworldKing();return;}
+  }else{
+    const limit=Math.min(doorLimit,thirdScene==='palace'&&!dragonSpoken?1030:Infinity);
+    moveStaffPlayer(route,dt,limit,hallEntered?hall.door-24:0);
+    if(!transformedForm&&thirdScene==='palace'&&!dragonSpoken&&atRoyalThrone(hall)){meetDragon();return;}
+    if(!transformedForm&&thirdScene==='underworld'&&!namesCleared&&atRoyalThrone(hall)){meetUnderworldKing();return;}
   }
   if(thirdCombatActive())updateDemons(dt);
+  if(health<=0){loseLife(route);return;}
   thirdPeaches[thirdScene].forEach(([x,y],i)=>{
     const id=thirdScene+i;
-    if(hallEntered||thirdPeachesTaken.has(id)||Math.abs(player.x+12-x)>26||Math.abs(player.y+17-y)>37)return;
+    if(hallEntered||thirdPeachesTaken.has(id)||Math.abs(player.x+12-x)>26||!withinPeachHeight(y,37))return;
     thirdPeachesTaken.add(id);
     healFromPeach();
     energy=Math.min(10,energy+1);
@@ -3400,7 +3493,7 @@ function updateChapterThree(dt){
     tone(740,.09);
     saveChapterThree();
   });
-  if(health===0){loseLife(route);return;}
+  if(traveling)return;
   if(player.y>590){fallAndRespawn(route);if(mode!=='play')return;}
   if(thirdScene==='underworld'&&!hallEntered&&player.ground&&player.x>=1282&&player.x<1400&&checkpoint<1282){
     checkpoint=1305;
@@ -4020,10 +4113,25 @@ function drawEastSeaDragonKing(){
     poly([[7,4],[19,6],[31,-2+drift],[38,1+drift],[41,8+drift],[36,3+drift],[31,0+drift],[20,8],[8,6]],shine);
     ctx.restore();
   }
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[10,2],[22,0],[30,-11],[34,-9],[29,-9],[23,2],[14,4]],pearl);
+    poly([[15,6],[22,13],[25+drift,25],[20,20],[18,10]],mint);
+    poly([[10,-8],[20,-12],[17,-8],[24,-7],[13,-4]],gold);
+    sevenDisc(14,-2,2,shine);
+    ctx.restore();
+  }
   // Dragon crown with a central sea pearl.
   poly([[-15,-15],[-18,-24],[-9,-20],[-7,-27],[0,-33],[7,-27],[9,-20],[17,-24],[14,-15]],gold);
   poly([[-9,-18],[0,-30],[9,-18]],shine);
   sevenDisc(0,-23,5,deep);sevenDisc(0,-23,3,'#79ffec');rect(-2,-25,2,2,pearl);
+  for(const side of [-1,1]){
+    sevenAt(0,0,1,side);
+    poly([[7,-20],[14,-29],[15,-24],[23,-26],[20,-21],[11,-18]],gold);
+    rect(11,-22,7,1,shine);
+    for(let i=0;i<3;i++)rect(18+drift*.3,-21+i*3,2,2,pearl);
+    ctx.restore();
+  }
   rect(-14,-18,29,3,gold);rect(-12,-17,24,1,shine);rect(-2,-18,5,4,ruby);
   ctx.restore();
 }
@@ -4049,6 +4157,18 @@ function drawYama(){
     ctx.restore();
   }
   rect(-12,-12,25,7,ink);rect(-5,-13,10,8,gold);rect(-3,-11,6,4,'#69b4a0');
+  // Judge's robes and the vermilion brush.
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[13,-32],[23,-30],[31,-20],[24,-24],[23,-21],[16,-26]],gold);
+    poly([[18,-29],[25,-26],[28,-22],[19,-27]],light);
+    rect(21,-15,9,2,gold);rect(20,-13,11,2,shadow);
+    ctx.restore();
+  }
+  sevenAt(-22,-15,1,1,-.38);
+  rect(-2,-24,4,31,ink);rect(-1,-23,2,29,gold);
+  poly([[-2,-22],[-3,-28],[0,-35],[3,-28],[2,-22]],light);rect(-1,-34,2,5,'#e54031');
+  rect(-4,-2,8,5,skin);ctx.restore();
   // Red face, severe eyes and a tapered black beard.
   sevenAt(0,-44+wave*.35);
   poly([[-17,-14],[17,-14],[18,4],[12,14],[5,19],[-10,15],[-18,6]],ink);
@@ -4136,7 +4256,8 @@ function staffSlamSwing(){
 }
 function drawStaff(camera){
   const x=player.x+12-camera;
-  const y=player.y+17;
+  const sizeFactor=powerUpActive()?GIANT_BODY_SCALE:1;
+  const y=player.y+player.h-17*sizeFactor;
   if(powerUpActive())glow(x,y,66,'#ffdb7771');
   if(slamActive){
     ctx.save();
@@ -4166,11 +4287,14 @@ function drawStaff(camera){
   const move=staffMoves[combo-1];
   const age=(t-swingAt)/(move?.time??.34);
   if(age>=1||!move){
-    const hand=x+15*player.face;
+    const hand=x+14*sizeFactor*player.face;
     ctx.save();
-    ctx.translate(hand,y+4);
+    ctx.translate(hand,y+4*sizeFactor);
+    ctx.scale(sizeFactor,sizeFactor);
     ctx.rotate(player.face*.21);
-    drawStaffShaft(-23,47);
+    drawStaffShaft(-29,42);
+    rect(-4,-2,8,6,'#56252b');rect(-3,-1,6,4,'#ef9c44');
+    rect(-2,-1,4,1,'#ffe49b');rect(-2,1,4,1,'#bd5b29');
     ctx.restore();
     return;
   }
@@ -4198,15 +4322,17 @@ function drawStaff(camera){
   ctx.restore();
 }
 function drawStaffShaft(top,length){
-  rect(-2,top,4,length,'#55382d');
-  rect(-1,top+2,2,length-4,'#9d6246');
-  rect(-1,top+2,1,length-4,'#cb9266');
-  for(const end of [top,top+length-8]){
-    rect(-3,end,6,8,'#bd873c');
-    rect(-3,end+1,6,2,'#ffe5a0');
-    rect(-3,end+5,6,1,'#edbc69');
-    rect(-1,end+3,2,2,'#f6ce7c');
+  rect(-2.4,top,5,length,'#401d27');
+  rect(-1.5,top+1,3,length-2,'#ae2026');
+  rect(-1,top+2,1,length-4,'#ff7340');
+  for(const end of [top,top+length-9]){
+    rect(-3,end,6,9,'#623020');
+    rect(-2.5,end+1,5,7,'#dc8019');
+    rect(-2,end+1,2,7,'#ffd348');
+    for(const dy of [1,6])rect(-2.5,end+dy,5,1.5,'#fff3a1');
+    rect(-1,end+3,3,2,'#a54616');rect(0,end+3,1,1,'#fff4b7');
   }
+  for(const yy of [top+10,top+length-11])rect(-2,yy,4,1,'#fed65a');
 }
 // The same horned jailers escort the soul, stand watch and patrol the road.
 // Only road imps are part of the combat simulation.
@@ -4661,7 +4787,7 @@ function updateChapterFour(dt){
   }
   if(fourthScene==='clouds'){
     for(const [i,[x,y]] of heavenPeaches.entries()){
-      if(takenHeavenPeaches.has(i)||Math.abs(player.x+12-x)>26||Math.abs(player.y+17-y)>33)continue;
+      if(takenHeavenPeaches.has(i)||Math.abs(player.x+12-x)>26||!withinPeachHeight(y,33))continue;
       takenHeavenPeaches.add(i);
       healFromPeach();
       energy=Math.min(10,energy+1);
@@ -4846,18 +4972,27 @@ function drawStandingEmperor(x,y){
 }
 function drawImperialCrownAndFace(){
   const gold='#e6ba70',ink='#3f343c';
-  rect(-13,-60,26,27,ink);rect(-11,-58,22,23,'#c69b79');
-  rect(4,-56,7,12,'#e0b38b');
-  rect(-9,-52,6,2,ink);rect(3,-52,6,2,ink);
-  rect(-8,-49,5,2,'#f3d1a0');rect(4,-49,5,2,'#f3d1a0');
-  rect(-6,-49,2,2,ink);rect(5,-49,2,2,ink);
-  poly([[-11,-44],[-5,-41],[6,-41],[11,-44],[10,-33],[5,-25],[1,-21],[-5,-27],[-10,-35]],ink);
-  rect(1,-38,3,11,'#62504e');
-  rect(-9,-67,18,8,'#5e4a46');rect(-5,-68,10,3,gold);
-  rect(-20,-64,40,5,ink);rect(-18,-64,36,2,'#e7c582');
-  for(let i=0;i<8;i++){
-    const px=-17+i*5, h=5+i%2*3;
-    rect(px,-59,1,h,gold);rect(px-1,-59+h,3,2,'#c4935e');
+  poly([[-14,-59],[-10,-65],[12,-63],[14,-55],[13,-37],[1,-30],[-12,-38]],ink);
+  poly([[-12,-56],[11,-56],[11,-43],[6,-37],[-5,-37],[-11,-44]],'#d2835c');
+  rect(-8,-55,17,12,'#ffbe84');
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    poly([[1,-50],[6,-53],[11,-52],[7,-51],[2,-48]],ink);
+    rect(3,-49,6,2,'#fff5d1');rect(4,-49,3,2,ink);
+    poly([[0,-43],[7,-44],[13,-40],[17,-44],[15,-37],[10,-37],[4,-41],[0,-40]],ink);
+    poly([[0,-38],[11,-40],[9,-30],[6,-32],[5,-25],[0,-19]],ink);
+    poly([[4,-38],[7,-37],[2,-24]],'#72505a');
+    ctx.restore();
+  }
+  rect(-2,-46,4,2,'#be704e');rect(-3,-40,6,1,'#feab80');
+  rect(-11,-69,22,10,'#352737');rect(-9,-67,18,6,'#a6462e');
+  rect(-22,-65,44,6,ink);rect(-21,-64,42,2,'#f9cd6a');
+  sevenDisc(0,-63,5,gold);sevenDisc(0,-63,3,'#3e9984');rect(-2,-65,2,2,'#c6ffe8');
+  for(let i=-5;i<=5;i++){
+    const h=3+Math.abs(i)*1.4;
+    rect(i*4,-59,1,h,gold);
+    rect(i*4-1,-59+h,3,2,i%2?'#ebc25e':'#fff4b9');
+    if(Math.abs(i)===5)for(let j=0;j<6;j++)rect(i*4-1,-48+j*3,3,2,j%2?'#75bea2':'#ffe8a7');
   }
 }
 function drawTaibai(x,y){
@@ -5069,6 +5204,26 @@ function drawHeavenOfficer(x,y,kind,face,attacking,bladeScale=1,swordAngle=attac
     poly([[-8,-29],[0,-34],[8,-29],[6,-24],[0,-21],[-6,-24]],'#63444a');
     poly([[-5,-28],[0,-31],[5,-28],[0,-24]],trim);
     rect(-6,-40,5,1,'#f3ce9b');
+  }
+  if(!keeper){
+    const accent=kind==='ice'?'#64edff':kind==='wood'?'#90e562':kind==='thunder'?'#6de7ff':'#ff9132';
+    poly([[-9,-40],[-5,-43],[7,-43],[10,-38],[7,-32],[-6,-32]],'#824536');
+    rect(-5,-41,13,7,'#f1b279');
+    rect(-4,-39,4,2,ink);rect(5,-39,3,2,ink);
+    poly([[-8,-36],[0,-34],[9,-36],[7,-30],[-6,-30]],ink);
+    rect(-8,-34,3,4,trim);rect(8,-34,2,4,trim);
+    rect(-10,-44,21,2,trim);rect(-3,-47,6,6,ink);rect(-1,-46,3,4,accent);
+    for(const d of [-1,1]){
+      sevenAt(0,0,1,d);
+      poly([[7,-30],[13,-33],[19,-28],[17,-23],[9,-23]],ink);
+      poly([[8,-29],[13,-31],[18,-28],[15,-26],[12,-28]],trim);
+      rect(11,-25,5,1,accent);
+      if(kind==='thunder')poly([[6,-48],[16,-56],[12,-49],[15,-49],[9,-44]],trim);
+      if(kind==='wood')poly([[5,-47],[7,-57],[11,-51],[17,-54],[13,-46]],accent);
+      ctx.restore();
+    }
+    if(kind==='flame')poly([[-5,-49],[-7,-54],[-2,-53],[1,-61],[5,-53],[4,-49]],accent);
+    if(general)poly([[-6,-47],[0,-54],[7,-47],[0,-44]],trim);
   }
   const handX=general?11+Math.sin(swordAngle)*8:11;
   const handY=general?-20-(1-Math.cos(swordAngle))*8:-20;
@@ -6746,13 +6901,29 @@ function drawNezhaBoss(c){
   poly([[-5,-35],[0,-40],[5,-35],[0,-31]],'#ffe4ac');
   const heads=evolved?[[-21,-49],[0,-57],[21,-49]]:[[0,-57]];
   for(const [hx,hy] of heads){
-    poly([[hx-10,hy-4],[hx-8,hy-10],[hx+8,hy-10],[hx+11,hy-4],
-      [hx+10,hy+8],[hx+4,hy+12],[hx-5,hy+11],[hx-9,hy+6]],ink);
-    rect(hx-7,hy-4,15,12,'#e4ad83');rect(hx+1,hy+1,7,7,'#f5c597');
-    rect(hx-8,hy-7,16,4,ink);rect(hx-11,hy-12,6,7,ink);rect(hx+5,hy-12,6,7,ink);
-    rect(hx-9,hy-9,3,2,'#82545d');rect(hx+6,hy-10,3,2,'#82545d');
-    rect(hx-6,hy-3,13,2,gold);
-    rect(hx-5,hy+1,3,1,ink);rect(hx+2,hy+1,4,2,ink);rect(hx+4,hy+6,3,1,'#a96355');
+    sevenAt(hx,hy,hx?.88:1,hx<0?-1:1);
+    for(const side of [-1,1]){
+      sevenAt(0,0,1,side);
+      poly([[6,-9],[14,-7],[17,-2+gait],[12,-3],[14,1+gait],[9,-1]],'#ba2437');
+      sevenDisc(8,-10,5,ink);sevenDisc(8,-10,3,'#493143');
+      rect(8,-13,2,1,'#b08289');
+      poly([[4,-9],[10,-6],[11,-8],[6,-11]],gold);
+      ctx.restore();
+    }
+    sevenOval(0,-2,11,11,ink);
+    poly([[-9,-3],[-5,-6],[1,-4],[7,-6],[10,-2],[9,5],[4,10],[-2,10],[-8,6]],ink);
+    poly([[-8,-3],[-4,-5],[1,-3],[7,-5],[9,-2],[8,5],[4,9],[-2,8],[-7,5]],'#de8864');
+    poly([[-5,-3],[6,-4],[8,-2],[7,4],[4,8],[-2,7],[-5,4]],'#ffcd9d');
+    for(const side of [-1,1]){
+      sevenAt(1,0,1,side);
+      poly([[1,1],[6,-2],[7,-1],[2,2]],ink);
+      rect(2,2,4,2,'#fff4cc');rect(3,1,2,3,ink);
+      rect(5,4,2,1,'#ed8359');
+      ctx.restore();
+    }
+    poly([[-2,-4],[0,-8],[1,-6],[3,-8],[4,-4],[1,0]],'#ce2233');
+    rect(1,-5,1,3,'#ffdb67');rect(0,6,4,1,'#9b4043');
+    ctx.restore();
   }
   const arms=evolved?[[-14,-44],[-18,-34],[-14,-24],[13,-44],[16,-34],[14,-24]]:[[-12,-34],[14,-31]];
   for(const [i,[ax,ay]] of arms.entries()){
@@ -7356,7 +7527,7 @@ function damageClonesNear(x,radius,floor,amount){
   for(const clone of combatClones)if(Math.abs(clone.x-x)<radius&&clone.y>floor)damageCombatClone(clone,amount);
 }
 function drawCombatClones(c){
-  for(const clone of combatClones){
+  for(const [index,clone] of combatClones.entries()){
     if(clone.hp<=0)continue;
     const x=clone.x-c,y=clone.y;
     ctx.save();
@@ -7367,7 +7538,7 @@ function drawCombatClones(c){
     }
     ctx.globalAlpha=clone.summoned?1:.77;
     glow(x,y-15,28,'#b6ecd24a');
-    monkey(x,y-31,clone.face,clone.ground&&clone.moving,.84,false,true);
+    monkey(x,y-30,clone.face,clone.ground&&clone.moving,.84,false,!clone.summoned,{troop:clone.summoned?1+index%4:0});
     ctx.translate(x+clone.face*9,y-14);
     ctx.scale(clone.face,1);
     const age=t-clone.attackAt;
@@ -8914,7 +9085,7 @@ function updateChapterFive(dt){
   }else if(!updateTransformation(dt,route))moveStaffPlayer(route,dt);
   if(player.y>590){fallAndRespawn(route);return;}
   visitFifthTrailPeaches((id,x,y)=>{
-    if(Math.abs(player.x+12-x)>25||Math.abs(player.y+17-y)>29)return;
+    if(Math.abs(player.x+12-x)>25||!withinPeachHeight(y,29))return;
     fifthTrailTaken.add(id);
     healFromPeach();
     energy=Math.min(10,energy+1);
@@ -9805,6 +9976,17 @@ function drawErlangBody(x,y,face,scale,angle,gait,clone=false){
   poly([[-7,-51],[0,-62],[7,-51],[0,-53]],edge);
   poly([[-4,-52],[0,-60],[4,-52],[0,-50]],blue);
   rect(-7,-51,16,1,gold);
+  for(const d of [-1,1]){
+    sevenAt(1,-51,1,d);
+    poly([[2,0],[7,-6],[13,-7],[9,-2],[5,1]],ink);
+    poly([[4,-1],[8,-5],[12,-6],[8,-2]],gold);
+    rect(6,-3,3,1,edge);
+    rect(8,4,2,3,gold);rect(8,5,1,1,jade);
+    rect(8,11,2,3,gold);rect(8,12,1,1,edge);
+    ctx.restore();
+  }
+  poly([[-2,-54],[0,-60],[3,-55],[0,-52]],gold);
+  rect(0,-57,1,3,jade);
   const open=gait?.move?.kind==='laser'?heavenEase((t-gait.move.at)/2):0;
   sevenOval(1,-47,2+2*open,3+open,ink);
   sevenOval(1,-47,1.3+1.9*open,2.4+open,jade);
@@ -11767,7 +11949,7 @@ function drawSeventhBattle(){
   if(transformedForm)drawTransformation(cam);
   else{
     if(player.ground)contactShadow(player.x+12-cam,player.y+34,35);
-    drawPlayerMonkey(player.x+12-cam,player.y,player.face,Math.abs(player.vx)>0,1,false,true);
+    drawPlayerMonkey(player.x+12-cam,player.y+1,player.face,player.ground&&Math.abs(player.vx)>0,1,false,true);
     drawStaff(cam);
   }
   drawNezhaBurn(cam,seventhBurn);
