@@ -475,31 +475,64 @@ if(p.y>600){fallAndRespawn(platforms);if(mode!=='play')return;}if(p.ground&&p.x>
 function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(Math.round(x*2)/2,Math.round(y*2)/2,Math.round(w*2)/2,Math.round(h*2)/2);}
 function poly(points,c){ctx.fillStyle=c;ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fill();}
 function mountain(x,y,w,h,c){poly([[x,y+h],[x+w*.12,y+h*.56],[x+w*.25,y+h*.56],[x+w*.25,y+h*.28],[x+w*.36,y+h*.28],[x+w*.36,y+h*.12],[x+w*.47,y],[x+w*.6,y+h*.06],[x+w*.6,y+h*.26],[x+w*.72,y+h*.26],[x+w*.8,y+h*.6],[x+w*.92,y+h*.6],[x+w,y+h]],c);}
-// Pine boughs grow in horizontal fans. Anchor the roots to the platform.
-function tree(x,y,s=1){
-  if(x<-160||x>W+160)return;
-  sevenAt(x,y,s);
-  const wind=Math.sin(t*1.55+x*.002)*2;
-  poly([[-24,1],[-9,-8],[-4,-51],[-17,-83],[-10,-118],[9,-151],[0,-109],[-3,-84],[10,-52],[6,-11],[22,1]],'#263933');
-  poly([[-12,-3],[-3,-12],[4,-56],[-8,-85],[-3,-115],[-1,-86],[9,-52],[4,-10],[13,-2]],'#886043');
-  poly([[-6,-2],[2,-24],[2,-10],[9,0]],'#b98b55');
-  for(const [i,[u,v,r]] of [[-42,-81,39],[39,-94,39],[-31,-118,42],[32,-132,35],[1,-153,44]].entries()){
-    const xx=u+wind*(i+2)/5;
-    poly([[-3,v+38],[xx*.7,v+13],[xx,v-3],[xx+3,v+7],[xx*.65,v+21],[3,v+41]],'#293831');
-    sevenAt(xx,v,r/40);
-    for(const [k,col] of ['#103d38','#1c5840','#357648','#629446','#a2bb52'].entries()){
-      const dx=k*3,dy=-k*5;
-      poly([[-46+dx,dy+7],[-40+dx,dy+2],[-31+dx,dy+1],[-24+dx,dy-8],[-12,dy-9],[-5,dy-14],[10,dy-13],[17,dy-7],[29,dy-8],[39,dy+2],[49,dy+5],[30,dy+9],[7,dy+8],[-5,dy+13],[-22,dy+10]],col);
-    }
-    for(let j=0;j<13;j++){
-      const dx=(j*37+i*23)%74-34,dy=(j*17+i*4)%24-23;
-      rect(dx,dy,3+j%6,2,j%3?'#b2cd5f':'#497544');
+// Foreground, distant ridges and the orchard share one branching pattern.
+const pineBoughs=[[-47,-85,1.04],[39,-99,.96],[-37,-123,.91],[25,-137,.88],[-3,-158,1]];
+function leafCrown(index,blossom){
+  const colors=blossom?['#563e56','#895469','#b97588','#e398a2','#fac3b4','#fff1c9']:
+    ['#133736','#195146','#2e7353','#55934e','#8cb556','#d7da7a'];
+  // Unequal sprays fan out from each branch. No random choices during frames.
+  for(const [i,[px,py,s]] of [[-26,-3,.68],[26,-6,.68],[6,-16,.82],[-9,-8,.98],[11,0,.74]].entries()){
+    const x=px+Math.sin(index*4+i)*4,y=py+Math.cos(index+i*2)*3;
+    sevenAt(x,y,s);
+    poly([[-29,3],[-21,-3],[-18,-9],[-5,-12],[2,-16],[19,-13],[22,-4],[30,1],[17,7],[8,6],[1,11],[-9,7],[-22,8],[-16,5]],colors[0]);
+    poly([[-27,2],[-19,-5],[-14,-11],[-1,-13],[6,-18],[16,-15],[21,-5],[29,0],[17,3],[12,1],[7,6],[-6,4],[-20,6],[-15,2]],colors[1]);
+    poly([[-25,0],[-17,-8],[-11,-9],[1,-17],[16,-15],[21,-6],[26,-3],[12,-4],[7,0],[-6,-2],[-15,1]],colors[2]);
+    poly([[-22,-3],[-14,-11],[-7,-11],[2,-19],[13,-17],[22,-7],[8,-10],[0,-6],[-11,-6]],colors[3]);
+    poly([[-16,-9],[-6,-12],[3,-19],[13,-17],[18,-13],[9,-14],[5,-11],[-4,-10]],colors[4]);
+    for(let j=0;j<11;j++){
+      const u=(j*17+i*5)%42-21,v=(j*7+index*3)%14-14+Math.abs(u)*.25;
+      const tint=colors[v<-10?5:j%2?3:4];
+      if(blossom){
+        rect(u-2,v,5,2,tint);rect(u,v-1,2,4,colors[4]);rect(u,v,1,1,colors[5]);
+      }else{
+        poly([[u-4,v+1],[u,v-1],[u+4,v],[u+1,v+1]],tint);
+        rect(u-1,v-1,2,1,tint);
+      }
     }
     ctx.restore();
   }
-  ctx.restore();
-  drawWindGrass(x-16*s,y,34*s);
 }
+function pineTrunk(){
+  const bark='#283934';
+  poly([[-26,1],[-12,-9],[-6,-58],[-15,-92],[-8,-124],[-4,-159],[2,-162],[3,-119],[-3,-91],[10,-57],[6,-12],[24,1],[7,-2],[0,0],[-8,-3]],bark);
+  poly([[-18,-3],[-8,-9],[-2,-54],[-11,-92],[-3,-132],[-6,-89],[8,-57],[3,-12],[15,-3],[2,-7],[-3,-3]],'#795039');
+  poly([[-9,-5],[3,-48],[2,-20],[5,-10],[13,-3],[0,-9]],'#ae7b48');
+  poly([[6,-55],[-9,-90],[-3,-113],[-5,-89],[9,-58]],'#bd9158');
+  for(const [i,[x,y]] of pineBoughs.entries()){
+    const base=[-41,-58,-91,-110,-122][i];
+    const root=[2,3,-9,-6,-3][i];
+    const k=(x+root)*.53;
+    poly([[root-5,base],[k-4,y+17],[x-7,y],[x+1,y-6],[k+4,y+12],[root+5,base-4]],bark);
+    poly([[root,base-3],[k,y+14],[x,y-2],[k+3,y+15],[root+2,base-5]],'#956744');
+    poly([[k,y+15],[x*.58,y-7],[x*.55+4,y-2],[k+2,y+16]],bark);
+  }
+}
+function tree(x,y,s=1,blossom=false,grass=true){
+  if(x<-115*s||x>W+115*s)return;
+  const mirror=!blossom&&Math.floor(100*s)%3===1;
+  sevenAt(x,y,s,mirror?-1:1);
+  artLayer('trunk',pineTrunk,138,184,69,174);
+  const wind=t*1.55+y*.019;
+  for(const [i,[u,v,r]] of pineBoughs.entries()){
+    const phase=wind+i*.85;
+    sevenAt(u+Math.sin(phase)*(1+i*.24),v+Math.cos(phase)*.55,r,1,Math.sin(phase)*.021);
+    artLayer((blossom?'flowers':'needles')+i,()=>leafCrown(i,blossom),124,68,62,43);
+    ctx.restore();
+  }
+  ctx.restore();
+  if(grass)drawWindGrass(x-16*s,y,34*s);
+}
+
 function karst(x,y,w,h,shade,lit,rim){
   if(x+w<0||x-w>W)return;
   sevenAt(x,y);ctx.scale(w/100,h/200);
@@ -553,7 +586,9 @@ function riverscape(c,scene){
         karst(x,y,184+k*40,560-y,...shades[k]);
         if(k===1&&i%2===0)mistFalls(x+12,y+23,8,202);
         if(k===2){
-          for(let n=-2;n<=2;n++)sevenOval(x+n*8,y+3+Math.abs(n)*3,10,5,shades[k][2]);
+          sevenAt(x,y+2,.52);
+          artLayer('needles0',()=>leafCrown(0,false),124,68,62,43);
+          ctx.restore();
           if(temple&&i%2===0){
             poly([[x-35,y],[x+35,y],[x+23,y+20],[x-17,y+25]],shades[k][0]);
             drawPalaceTower(x,y+5,.34,2,true);
@@ -618,116 +653,90 @@ function drawWindGrass(x,y,width){
     rect(x+i,y-1,2,1,'#b9be7e');
   }
 }
-// Common pixel artwork for the playable hero, story portraits and troop.
-// Each variant has its own shadow, base, sunlit fur and edge highlight.
-const monkeyCoats=[
-  ['#783225','#c6571b','#fa9626','#ffe071'],
-  ['#562533','#91412b','#ce6d38','#ffb768'],
-  ['#82351f','#c96028','#f79843','#ffe693'],
-  ['#53434b','#867774','#c0afa1','#ffefd4'],
-  ['#402438','#683334','#a45132','#ed9450']
-];
-const furInk='#311e2b';
-const monkeyLayers=new Map();
-// Keep a whole pixel grid even when a cutscene magnifies a character.
-// Only cache finite costume/face combinations, never continuous animation time.
-function monkeyLayer(key,draw){
+// All actors share the scene's faceted silhouettes and fine pixel highlights.
+// Keep only static layers. Motion, expression and costume are selected at draw time.
+const artLayers=new Map();
+function artLayer(key,draw,w=80,h=80,ox=40,oy=40){
   if(!document.createElement){draw();return;}
-  let layer=monkeyLayers.get(key);
+  let layer=artLayers.get(key);
   if(!layer){
     layer=document.createElement('canvas');
-    layer.width=layer.height=80;
+    const density=SCENE_SCALE*2;
+    layer.width=w*density;layer.height=h*density;
     const paint=layer.getContext('2d');
     if(!paint){draw();return;}
     const stage=ctx;
     try{
       ctx=paint;
-      ctx.translate(40,40);
+      ctx.scale(density,density);
+      ctx.translate(ox,oy);
       draw();
     }finally{ctx=stage;}
-    monkeyLayers.set(key,layer);
+    artLayers.set(key,layer);
   }
-  ctx.drawImage(layer,-40,-40);
+  ctx.drawImage(layer,-ox,-oy,w,h);
 }
-// Filled scanlines with integer edges keep small details opaque at 1x.
-function spriteShape(color,points){
-  let top=points[0][1],bottom=top;
-  for(const [,y] of points){top=Math.min(y,top);bottom=Math.max(y,bottom);}
-  for(let y=top;y<bottom;y++){
-    const cuts=[];
-    let [a,b]=points.at(-1);
-    for(const [x1,y1] of points){
-      if((y1>y)!==(b>y))cuts.push(Math.round(a+(x1-a)*(y+.5-b)/(y1-b)));
-      a=x1;b=y1;
-    }
-    cuts.sort((a,b)=>a-b);
-    for(let i=0;i<cuts.length;i+=2)rect(cuts[i],y,cuts[i+1]-cuts[i],1,color);
-  }
-}
+const monkeyCoats=[
+  ['#75402c','#af5627','#e99132','#ffcf69'],
+  ['#593638','#884b35','#bf7451','#eaae70'],
+  ['#743a2b','#b45c2e','#da8740','#f8cf81'],
+  ['#514855','#807978','#bab19f','#f5e6c7'],
+  ['#422936','#733e38','#a55836','#e9a465']
+];
+const furInk='#352635';
 function monkeyFace(coat,closed,crowned){
   const [shade,fur,lit,edge]=monkeyCoats[coat];
-  const ink=furInk,old=coat===3,hero=!coat;
-  const cream=old?'#fff2cd':'#ffe4a6',skin=old?'#edb381':'#ffb566';
-  // Near ear is broad, far ear peeks out behind the temple.
-  for(const [x,r] of [[12,4],[-11,5]]){
-    sevenDisc(x,6,r,ink);sevenDisc(x,6,r-1,lit);
-    rect(x-2,4,4,4,shade);rect(x-2,5,3,3,'#eb7651');
-    rect(x-2,3,3,1,edge);rect(x,6,2,2,shade);
+  const ink=furInk,old=coat===3,hero=coat===0;
+  const skin=old?'#f0c395':'#efac72',cream=old?'#fff1cc':'#ffdaa0';
+  for(const d of [-1,1]){
+    sevenAt(d*10,6,d<0?1:.8,d);
+    sevenOval(0,0,4.7,5.2,ink);
+    sevenOval(0,0,3.8,4.3,lit);
+    sevenOval(.3,.3,2.7,3,shade);
+    sevenOval(.7,1,1.8,1.9,'#de825b');
+    rect(0,-4,2,1,edge);
+    ctx.restore();
   }
-  spriteShape(ink,[[-12,4],[-11,-2],[-8,-5],[0,-7],[8,-5],[12,-1],[13,8],[12,13],[7,16],[-4,16],[-12,12],[-10,10],[-14,9]]);
-  spriteShape(shade,[[-11,4],[-9,-3],[0,-6],[8,-4],[11,-1],[12,9],[8,14],[-4,15],[-10,12],[-8,10],[-12,8]]);
-  spriteShape(fur,[[-10,3],[-8,-3],[0,-5],[9,-3],[11,0],[11,9],[-6,13],[-11,8],[-8,8]]);
-  spriteShape(lit,[[-10,2],[-6,-3],[3,-5],[9,-3],[11,2],[6,6],[-2,2],[-9,7],[-7,3]]);
-  if(hero&&!crowned){
-    // A swept forelock split into three gold-tipped locks.
-    spriteShape(ink,[[-11,1],[-15,-5],[-8,-4],[-9,-9],[-2,-6],[6,-12],[5,-7],[12,-8],[10,-4],[13,-2],[11,2],[5,2],[3,5],[-4,1]]);
-    spriteShape(fur,[[-10,1],[-13,-4],[-6,-2],[-7,-7],[-1,-4],[4,-9],[3,-5],[10,-6],[8,-3],[12,-1],[9,1],[5,1],[3,3],[-3,0]]);
-    spriteShape(lit,[[-12,-4],[-6,-2],[-7,-7],[-1,-4],[4,-9],[3,-5],[10,-6],[6,-2],[3,1],[0,-1],[-4,-1]]);
-    spriteShape(edge,[[-6,-6],[-1,-4],[4,-9],[0,-2],[-3,-3]]);
-    rect(5,-5,4,1,edge);rect(-10,-3,3,1,edge);
-  }else if(!hero){
-    const tuft=[0,2,5,1,3][coat];
-    spriteShape(ink,[[-9,-3],[-6,-6],[-2,-6-tuft],[0,-6],[6,-7-tuft],[6,-5],[10,-3]]);
-    spriteShape(lit,[[-10,0],[-5,-5],[-3,-4-tuft],[0,-4],[5,-5-tuft],[5,-4],[9,-2],[4,-2],[2,0],[-3,-2]]);
-    rect(-5,-4,4,1,edge);rect(-7,-3,3,1,edge);
-    if(old)for(const d of [-1,1]){
-      sevenAt(1,0,1,d);
-      spriteShape(edge,[[5,6],[12,5],[10,8],[13,9],[9,10],[10,13],[5,11]]);
-      ctx.restore();
-    }
-  }
-  // A reddish heart-shaped border, lighter eye sockets and a rounded muzzle.
-  spriteShape(shade,[[-8,4],[-5,0],[0,0],[4,3],[7,0],[11,0],[13,4],[12,9],[14,11],[12,15],[7,17],[-2,16],[-7,12]]);
-  spriteShape(old?'#bf8869':'#e36535',[[-7,4],[-5,1],[0,1],[4,4],[8,1],[11,1],[12,4],[11,9],[13,11],[11,14],[6,16],[-2,15],[-6,11]]);
-  spriteShape(cream,[[-6,5],[-4,2],[0,2],[4,5],[8,2],[11,2],[11,10],[7,12],[-5,11]]);
-  spriteShape(skin,[[-6,9],[-2,8],[4,9],[10,8],[13,10],[12,13],[8,15],[0,14],[-5,12]]);
-  rect(-5,9,4,2,'#f58759');rect(1,10,10,3,'#ffce85');
-  rect(4,9,3,1,shade);rect(5,10,1,1,shade);
-  if(old){
-    spriteShape(ink,[[-7,11],[-2,13],[6,13],[12,11],[10,17],[6,19],[3,23],[-2,19],[-6,18]]);
-    spriteShape(lit,[[-6,12],[0,14],[10,13],[9,16],[5,18],[3,21],[0,18],[-4,17]]);
-    spriteShape(edge,[[-2,14],[4,16],[8,14],[3,20]]);
-    spriteShape(edge,[[-7,12],[-1,11],[5,12],[8,11],[12,13],[8,14],[5,13],[-1,15]]);
-  }else if(closed){
-    rect(4,12,4,1,shade);
-  }else{
-    rect(2,12,7,1,shade);rect(1,11,2,1,shade);rect(8,11,2,1,shade);
-    if(hero)rect(3,13,5,1,'#fff1c9');
-  }
-  for(const x of [-2,8]){
-    if(closed){
-      rect(x-1,7,4,1,ink);rect(x-1,6,1,1,shade);
+  poly([[-11,4],[-9,-2],[-5,-4],[2,-5],[9,-2],[12,4],[11,9],[13,11],[7,16],[-3,16],[-11,12],[-9,10],[-12,9]],ink);
+  poly([[-10,4],[-7,-2],[-1,-4],[7,-2],[11,3],[10,9],[11,11],[6,15],[-2,15],[-9,12],[-7,10],[-10,9]],shade);
+  poly([[-9,3],[-4,-3],[5,-3],[10,2],[10,10],[3,13],[-7,10],[-9,7]],fur);
+  poly([[-10,6],[-8,1],[-3,-3],[5,-2],[10,1],[7,6],[-2,3],[-8,8],[-7,4]],lit);
+  if(!crowned){
+    if(hero){
+      poly([[-9,3],[-14,-3],[-8,-2],[-10,-7],[-3,-4],[5,-10],[4,-6],[11,-7],[9,-4],[13,-2],[8,2],[4,2],[2,5],[-4,1]],ink);
+      poly([[-8,2],[-11,-2],[-5,0],[-8,-5],[-2,-2],[4,-8],[2,-4],[9,-6],[7,-3],[11,-2],[3,1],[2,4],[-3,0]],lit);
+      poly([[-7,-4],[-2,-2],[4,-8],[0,-1],[-3,-1]],edge);
+      poly([[-9,1],[-4,-1],[2,2],[8,-3],[5,2],[2,5],[-3,2]],fur);
     }else{
-      rect(x-1,5,4,3,'#fff8d7');rect(x,4,3,4,ink);
-      rect(x,4,1,1,'#fffdf1');rect(x+1,7,1,1,'#b95527');
+      const rise=[0,2,5,1,4][coat];
+      poly([[-10,3],[-7,-3],[-2,-4-rise],[0,-4],[5,-4-rise],[9,0],[3,2]],shade);
+      poly([[-9,2],[-6,-2],[-3,-2-rise],[0,-2],[4,-3-rise],[8,0],[4,-1],[2,1],[-4,0]],lit);
+      poly([[-7,0],[-3,-2-rise],[-3,-1],[3,-3],[-1,0]],edge);
     }
-    if(hero&&!closed){
-      const d=x<0?1:-1;
-      sevenAt(x+1,0,1,d);
-      spriteShape(ink,[[-5,1],[-2,1],[3,4],[3,5],[-1,4]]);
-      ctx.restore();
-    }
-    if(old){rect(x-2,2,6,2,'#fffbdf');rect(x-1,1,4,1,'#fff7db');rect(x-2,4,5,1,shade);}
+  }
+  // The same eye line and tapered jaw in every costume.
+  poly([[-7,5],[-4,1],[0,2],[3,5],[7,1],[10,2],[11,8],[13,11],[10,15],[6,17],[-2,16],[-6,12]],shade);
+  poly([[-6,5],[-4,2],[0,3],[3,6],[7,2],[10,3],[10,8],[12,11],[9,14],[6,16],[-2,15],[-5,12]],hero?'#d46642':skin);
+  poly([[-5,6],[-3,3],[0,4],[3,7],[7,3],[9,4],[10,10],[-4,10]],cream);
+  poly([[-5,10],[1,9],[5,10],[9,9],[12,11],[9,14],[3,15],[-3,13]],skin);
+  poly([[0,10],[9,10],[11,11],[8,13],[2,13]],cream);
+  rect(4,9,2.5,1.3,shade);rect(2,12,6,1,shade);
+  if(!closed)rect(1,11,1.5,1.5,shade);
+  if(old){
+    poly([[-9,8],[-4,11],[1,13],[6,14],[10,12],[8,17],[4,21],[0,18],[-3,18],[-7,13]],lit);
+    poly([[-4,13],[2,15],[8,14],[4,19],[3,17],[1,18]],edge);
+    poly([[-6,13],[3,10],[5,12],[0,12]],edge);
+  }
+  for(const [x,d] of [[-.5,1],[7.5,-1]]){
+    sevenAt(x,7,1,d);
+    if(!closed){
+      rect(-1.5,-1,3,2,'#fff6d4');
+      rect(-1,-1.5,2,3,ink);
+      rect(-.5,-1,.7,.7,'#ffefd6');
+    }else rect(-1.5,0,3,1,ink);
+    if(old)poly([[-5,-1],[-2,-4],[2,-3],[2,-1],[-1,-2]],edge);
+    else if(hero&&!closed)poly([[-4,-4],[-1,-3],[2,-1],[2,0],[-2,-1.5]],ink);
+    ctx.restore();
   }
 }
 
@@ -735,55 +744,55 @@ function monkeyDiadem(armored){
   const ink='#532331',gold='#ffac1c',light='#fff49d';
   for(const d of [-1,1]){
     sevenAt(1,0,1,d);
-    spriteShape(ink,[[0,-8],[5,-5],[13,-7],[11,1],[0,3]]);
-    spriteShape(gold,[[0,-7],[5,-4],[12,-6],[10,0],[0,1]]);
+    poly([[0,-8],[5,-5],[13,-7],[11,1],[0,3]],ink);
+    poly([[0,-7],[5,-4],[12,-6],[10,0],[0,1]],gold);
     rect(4,-3,7,1,light);rect(5,-1,5,1,'#ae411a');
     rect(7,-4,2,3,light);
     ctx.restore();
   }
   sevenAt(1,0);
-  spriteShape(ink,[[-6,-3],[-4,-8],[0,-13],[4,-8],[6,-3],[0,3]]);
-  spriteShape(gold,[[-5,-3],[-3,-8],[0,-11],[5,-3],[0,2]]);
-  spriteShape(light,[[-4,-4],[0,-10],[4,-4],[0,1]]);
-  spriteShape(armored?'#bb1538':'#087e78',[[-3,-4],[0,-8],[3,-4],[0,-1]]);
+  poly([[-6,-3],[-4,-8],[0,-13],[4,-8],[6,-3],[0,3]],ink);
+  poly([[-5,-3],[-3,-8],[0,-11],[5,-3],[0,2]],gold);
+  poly([[-4,-4],[0,-10],[4,-4],[0,1]],light);
+  poly([[-3,-4],[0,-8],[3,-4],[0,-1]],armored?'#bb1538':'#087e78');
   rect(-1,-6,2,2,'#fff3c8');
   ctx.restore();
 }
 function pheasantPlume(){
-  spriteShape('#582337',[[0,0],[2,-9],[6,-15],[11,-19],[20,-22],[27,-21],[33,-15],[30,-14],[31,-10],[23,-10],[20,-14],[12,-13],[6,-8],[3,1]]);
-  spriteShape('#d62236',[[1,-1],[4,-10],[9,-16],[17,-20],[25,-20],[31,-15],[28,-15],[30,-11],[23,-12],[20,-16],[12,-14],[6,-10],[3,-3]]);
-  spriteShape('#ff8731',[[3,-5],[7,-14],[15,-19],[24,-20],[18,-17],[11,-15]]);
-  spriteShape('#ffdf63',[[2,-3],[7,-13],[14,-17],[23,-18],[13,-15],[7,-11]]);
+  poly([[0,0],[2,-9],[6,-15],[11,-19],[20,-22],[27,-21],[33,-15],[30,-14],[31,-10],[23,-10],[20,-14],[12,-13],[6,-8],[3,1]],'#582337');
+  poly([[1,-1],[4,-10],[9,-16],[17,-20],[25,-20],[31,-15],[28,-15],[30,-11],[23,-12],[20,-16],[12,-14],[6,-10],[3,-3]],'#d62236');
+  poly([[3,-5],[7,-14],[15,-19],[24,-20],[18,-17],[11,-15]],'#ff8731');
+  poly([[2,-3],[7,-13],[14,-17],[23,-18],[13,-15],[7,-11]],'#ffdf63');
   rect(22,-17,6,5,'#641f3c');rect(23,-16,5,3,'#298893');rect(23,-16,3,1,'#87ffce');
   rect(8,-16,2,3,'#792136');rect(15,-20,2,3,'#91222b');
 }
 function monkeyTunic(coat,armored){
   const [shade,fur,lit,edge]=monkeyCoats[coat],ink=furInk;
-  spriteShape(ink,[[-8,13],[7,13],[10,20],[8,27],[4,29],[-7,28],[-10,22]]);
+  poly([[-8,13],[7,13],[10,20],[8,27],[4,29],[-7,28],[-10,22]],ink);
   if(coat){
-    spriteShape(fur,[[-6,14],[6,14],[8,20],[7,25],[2,27],[-6,26],[-8,21]]);
-    spriteShape(coat===3?edge:'#ffcb88',[[-3,16],[5,15],[7,20],[5,25],[0,26],[-4,23]]);
+    poly([[-6,14],[6,14],[8,20],[7,25],[2,27],[-6,26],[-8,21]],fur);
+    poly([[-3,16],[5,15],[7,20],[5,25],[0,26],[-4,23]],coat===3?edge:'#ffcb88');
     rect(-1,17,5,2,coat===3?'#fff8db':'#ffe4a7');
     rect(-8,20,3,4,shade);rect(-8,18,2,2,lit);
     return;
   }
   // Scarf and tiger pelt remain visible under the gold breastplate.
   rect(-8,15,16,9,'#c34a1d');
-  spriteShape(ink,[[-9,21],[8,21],[11,28],[4,28],[2,31],[-3,28],[-11,29]]);
-  spriteShape('#ffac25',[[-8,22],[7,22],[9,27],[4,26],[2,29],[-3,27],[-10,28]]);
-  for(const x of [-7,-2,4])spriteShape('#622423',[[x,22],[x+3,22],[x+2,26]]);
+  poly([[-9,21],[8,21],[11,28],[4,28],[2,31],[-3,28],[-11,29]],ink);
+  poly([[-8,22],[7,22],[9,27],[4,26],[2,29],[-3,27],[-10,28]],'#ffac25');
+  for(const x of [-7,-2,4])poly([[x,22],[x+3,22],[x+2,26]],'#622423');
   rect(-9,20,18,3,'#16354b');rect(-6,20,12,1,'#367b82');
   if(armored){
     rect(-9,16,18,10,'#843320');
     for(const d of [-1,1]){
       sevenAt(0,0,1,d);
       for(const h of [16,19,22]){
-        spriteShape('#ee8419',[[0,h],[8,h-2],[8,h+1],[0,h+3]]);
-        spriteShape('#ffde56',[[0,h],[8,h-2],[8,h-1],[0,h+2]]);
+        poly([[0,h],[8,h-2],[8,h+1],[0,h+3]],'#ee8419');
+        poly([[0,h],[8,h-2],[8,h-1],[0,h+2]],'#ffde56');
       }
-      spriteShape(ink,[[5,14],[10,12],[16,14],[13,17],[15,20],[9,23],[5,21]]);
-      spriteShape('#f9a023',[[7,15],[10,13],[14,14],[11,17],[14,19],[9,22],[6,20]]);
-      spriteShape('#fff7a2',[[6,17],[9,13],[14,14],[10,15],[8,17]]);
+      poly([[5,14],[10,12],[16,14],[13,17],[15,20],[9,23],[5,21]],ink);
+      poly([[7,15],[10,13],[14,14],[11,17],[14,19],[9,22],[6,20]],'#f9a023');
+      poly([[6,17],[9,13],[14,14],[10,15],[8,17]],'#fff7a2');
       rect(9,17,3,3,'#9e3619');rect(9,17,2,2,'#ffda5b');
       ctx.restore();
     }
@@ -791,14 +800,14 @@ function monkeyTunic(coat,armored){
   }
   const belt=armored?23:20;
   rect(-2,belt,6,4,'#ffde68');rect(-1,belt+1,4,2,'#087879');rect(0,belt+1,2,1,'#85fdd6');
-  spriteShape('#771e30',[[-10,13],[10,13],[8,17],[1,20],[-10,17]]);
-  spriteShape('#f43124',[[-9,14],[10,14],[6,17],[1,19],[-8,16]]);
+  poly([[-10,13],[10,13],[8,17],[1,20],[-10,17]],'#771e30');
+  poly([[-9,14],[10,14],[6,17],[1,19],[-8,16]],'#f43124');
   rect(-7,15,8,1,'#ff8c3d');
 }
 function monkeyTail(coat){
   const [shade,fur,lit]=monkeyCoats[coat];
-  spriteShape(furInk,[[2,-2],[-8,-2],[-13,-5],[-17,-11],[-16,-16],[-12,-19],[-6,-19],[-3,-16],[-3,-11],[-6,-8],[-10,-8],[-12,-11],[-10,-14],[-8,-13],[-8,-14],[-11,-14],[-13,-12],[-11,-8],[-6,-6],[2,-6]]);
-  spriteShape(fur,[[2,-3],[-8,-3],[-12,-6],[-16,-11],[-15,-15],[-12,-18],[-6,-18],[-4,-16],[-4,-11],[-6,-9],[-10,-9],[-11,-11],[-9,-13],[-9,-11],[-7,-12],[-7,-15],[-11,-15],[-14,-12],[-12,-8],[-6,-5],[2,-5]]);
+  poly([[2,-2],[-8,-2],[-13,-5],[-17,-11],[-16,-16],[-12,-19],[-6,-19],[-3,-16],[-3,-11],[-6,-8],[-10,-8],[-12,-11],[-10,-14],[-8,-13],[-8,-14],[-11,-14],[-13,-12],[-11,-8],[-6,-6],[2,-6]],furInk);
+  poly([[2,-3],[-8,-3],[-12,-6],[-16,-11],[-15,-15],[-12,-18],[-6,-18],[-4,-16],[-4,-11],[-6,-9],[-10,-9],[-11,-11],[-9,-13],[-9,-11],[-7,-12],[-7,-15],[-11,-15],[-14,-12],[-12,-8],[-6,-5],[2,-5]],fur);
   rect(-12,-18,6,1,lit);rect(-15,-15,2,3,lit);rect(-10,-4,4,1,shade);
 }
 
@@ -814,7 +823,7 @@ function monkey(x,y,face=1,walk=false,scale=1,crown=false,armored=false,pose={})
   const idle=pose.sleep?0:Math.sin(t*3+troop)*.46;
   sevenAt(x,y,scale,face);
   sevenAt(-6,28-lift,1,1,Math.sin(t*4+troop)*.12+(sprint?-.57:0)+air*.21);
-  monkeyLayer('tail'+coat,()=>monkeyTail(coat));
+  artLayer('tail'+coat,()=>monkeyTail(coat));
   ctx.restore();
   for(const d of [-1,1]){
     const hip=d*4, swing=d*step;
@@ -835,16 +844,17 @@ function monkey(x,y,face=1,walk=false,scale=1,crown=false,armored=false,pose={})
     poly([[-7,15],[-16,16+flutter],[end,13+flutter],[end+5,18+flutter],[-14,18]],'#ff4125');
     rect(-13,14,5,2,'#ff8e43');
   }
-  monkeyLayer('coat'+(armored?'gold':coat),()=>monkeyTunic(coat,armored));
-  ctx.translate(sprint?2:0,idle-1);ctx.rotate(air*.08);
+  artLayer('coat'+(armored?'gold':coat),()=>monkeyTunic(coat,armored));
+  ctx.translate(sprint?2:0,idle);ctx.rotate(air*.08);
   if(armored)for(const d of [-1,1]){
     sevenAt(1,-6,1,d,Math.sin(t*4+d)*.09+step*.06);
-    monkeyLayer('plume',pheasantPlume);
+    artLayer('plume',pheasantPlume);
     ctx.restore();
   }
   const closed=!!pose.sleep||(t+.71*troop)%4.1>4;
-  monkeyLayer('head'+coat+closed+crowned,()=>monkeyFace(coat,closed,crowned));
-  if(crowned)monkeyLayer('crown'+armored,()=>monkeyDiadem(armored));
+  ctx.scale(.94,1);
+  artLayer('head'+coat+closed+crowned,()=>monkeyFace(coat,closed,crowned));
+  if(crowned)artLayer('crown'+armored,()=>monkeyDiadem(armored));
   ctx.restore();
 }
 
@@ -3465,7 +3475,7 @@ function updateDemons(dt,route=thirdRoutes[thirdScene],enemies=demons){
       if(floor)demon.x=Math.max(floor.x+2,Math.min(floor.x+floor.w-2,demon.x+demon.dir*thrust));
     }
     if(demon.strikeAt&&t>=demon.strikeAt){
-      if(demon.kind==='ghost'||demon.kind==='warden')demon.lastBlow=t;
+      demon.lastBlow=t;
       demon.strikeAt=0;
       demon.readyAt=t+demon.recovery;
       playEnemyStrike(demon.kind);
@@ -5243,119 +5253,250 @@ function drawHeavenHorse(horse,x,y,fed,gallop=null){
   rect(x+35,y-49+dip,6,2,horse.mane);rect(x+25,y-58+dip,2,12,horse.maneLight??'#c69b64');
   rect(x+35,y-51+dip,2,2,'#e5bd77');rect(x+25,y-50+dip,13,1,'#8f6247');
 }
-function drawHeavenOfficer(x,y,kind,face,attacking,bladeScale=1,swordAngle=attacking?-.8:.21,gait){
-  ctx.save();
-  ctx.translate(x,y);
-  ctx.scale(face,1);
-  const general=kind==='general', keeper=kind==='keeper';
-  const ink='#293840', trim=general?'#efbb6b':kind==='wood'?'#d2d993':kind==='ice'?'#d4f5fc':kind==='thunder'?'#afd6ee':'#edbd7d';
-  const armor=keeper?'#80654b':general?'#9a4c43':kind==='wood'?'#617f49':kind==='ice'?'#3d90ae':kind==='thunder'?'#527a9a':'#ab6550';
-  if(general){
-    const flutter=Math.sin(t*8)*2.5;
-    poly([[-11,-32],[-22,-27],[-31-flutter,-7],[-22,-10],[-15,-5],[-6,-24]],'#743b49');
-    poly([[-13,-30],[-22,-23],[-28-flutter,-10],[-20,-14],[-10,-27]],'#ab5353');
-    rect(-21,-19,3,6,'#d17961');
-  }
-  const pace=general&&attacking?0:(gait?.walkAmount??0);
-  const step=Math.sin(gait?.walkPhase??0)*pace;
-  for(const [hip,direction] of [[-8,-1],[6,1]]){
-    const stride=step*direction;
-    const toe=hip+stride*7;
-    const footY=-Math.max(0,stride)*6;
-    poly([[hip-3,-12],[hip+3,-12],[toe+3,footY-5],[toe+5,footY],[toe-4,footY]],ink);
-    rect(toe-2,footY-7,4,3,armor);
-    rect(toe-2,footY-3,6,2,trim);
-  }
-  if(!attacking)ctx.translate(0,-Math.abs(step)*1.7);
-  poly([[-15,-5],[-13,-27],[-6,-34],[8,-34],[15,-25],[14,-5]],ink);
-  poly([[-12,-8],[-11,-26],[-5,-31],[7,-31],[12,-25],[11,-8]],armor);
-  rect(-11,-19,22,3,trim);rect(-8,-13,16,2,trim);
-  rect(-13,-29,9,6,trim);rect(6,-29,9,6,trim);
-  rect(-6,-25,12,2,'#d5ac80');rect(1,-23,2,9,trim);
-  rect(-8,-42,17,12,'#cba588');rect(5,-38,3,2,ink);
-  rect(-11,-46,22,6,ink);rect(-8,-48,16,6,armor);
-  rect(-8,-44,16,2,trim);
-  rect(-10,-32,3,11,ink);rect(9,-32,3,11,ink);
-  for(let row=0;row<3;row++){
-    const yy=-16+row*4;
-    for(let col=0;col<3;col++){
-      const xx=-9+col*7+(row%2);
-      rect(xx,yy,5,2,trim);rect(xx,yy+2,5,1,ink);
-    }
-  }
-  if(keeper){
-    rect(-13,-47,26,3,'#57433b');rect(-7,-51,14,5,'#6f5446');
-    rect(-5,-49,10,2,'#ad8761');
-    rect(-7,-34,4,1,'#664738');rect(-2,-34,6,1,'#664738');
-  }else{
-    poly([[-11,-46],[-9,-50],[-3,-54],[4,-54],[10,-49],[12,-44]],ink);
-    poly([[-9,-46],[-7,-49],[-2,-52],[4,-52],[9,-48],[9,-45]],armor);
-    rect(-8,-45,17,2,trim);
-    rect(-1,-51,3,7,trim);
-    rect(4,-38,3,1,'#6c4d46');
-  }
-  if(kind==='ice'){
-    poly([[-12,-45],[-12,-55],[-7,-51],[-1,-61],[4,-51],[11,-55],[10,-44]],'#284d67');
-    poly([[-10,-49],[-7,-50],[-1,-57],[3,-49],[9,-51],[7,-46]],'#ace1f1');
-    rect(-6,-27,13,2,'#b9edf8');rect(-2,-29,4,6,'#e7fbff');
-  }
-  if(general){
-    const plume=Math.sin(t*7)*2;
-    poly([[-7,-49],[-13-plume,-56],[-5,-63],[5,-61],[9,-55],[0,-49]],'#d7735e');
-    poly([[-10-plume,-56],[-4,-61],[4,-59],[-2,-56]],'#f7ac75');
-    poly([[-8,-29],[0,-34],[8,-29],[6,-24],[0,-21],[-6,-24]],'#63444a');
-    poly([[-5,-28],[0,-31],[5,-28],[0,-24]],trim);
-    rect(-6,-40,5,1,'#f3ce9b');
-  }
-  if(!keeper){
-    const accent=kind==='ice'?'#64edff':kind==='wood'?'#90e562':kind==='thunder'?'#6de7ff':'#ff9132';
-    poly([[-9,-40],[-5,-43],[7,-43],[10,-38],[7,-32],[-6,-32]],'#824536');
-    rect(-5,-41,13,7,'#f1b279');
-    rect(-4,-39,4,2,ink);rect(5,-39,3,2,ink);
-    poly([[-8,-36],[0,-34],[9,-36],[7,-30],[-6,-30]],ink);
-    rect(-8,-34,3,4,trim);rect(8,-34,2,4,trim);
-    rect(-10,-44,21,2,trim);rect(-3,-47,6,6,ink);rect(-1,-46,3,4,accent);
-    for(const d of [-1,1]){
-      sevenAt(0,0,1,d);
-      poly([[7,-30],[13,-33],[19,-28],[17,-23],[9,-23]],ink);
-      poly([[8,-29],[13,-31],[18,-28],[15,-26],[12,-28]],trim);
-      rect(11,-25,5,1,accent);
-      if(kind==='thunder')poly([[6,-48],[16,-56],[12,-49],[15,-49],[9,-44]],trim);
-      if(kind==='wood')poly([[5,-47],[7,-57],[11,-51],[17,-54],[13,-46]],accent);
-      ctx.restore();
-    }
-    if(kind==='flame')poly([[-5,-49],[-7,-54],[-2,-53],[1,-61],[5,-53],[4,-49]],accent);
-    if(general)poly([[-6,-47],[0,-54],[7,-47],[0,-44]],trim);
-  }
-  const handX=general?11+Math.sin(swordAngle)*8:11;
-  const handY=general?-20-(1-Math.cos(swordAngle))*8:-20;
-  if(general){
-    const elbowX=14+Math.sin(swordAngle)*4;
-    poly([[8,-29],[15,-29],[elbowX+3,handY+2],[handX+3,handY+3],
-      [handX-2,handY-4],[elbowX-2,handY-3]],ink);
-    poly([[10,-28],[14,-27],[handX+2,handY+1],[handX-1,handY-3]],armor);
-  }
-  ctx.translate(handX,handY);
-  ctx.rotate(swordAngle+(attacking?0:step*.15));
-  rect(-1,-(keeper?21:6),3,keeper?26:11,'#8f684b');
-  if(!keeper&&bladeScale>0){
-    ctx.save();
-    ctx.scale(bladeScale,bladeScale);
-    const w=general?6:3, length=general?42:29;
-    poly([[-w,-5],[-w,-length],[1,-length-8],[w,-length],[w,-5]],'#34485b');
-    poly([[-w+1,-6],[-w+1,-length],[1,-length-6],[w-1,-length],[w-1,-6]],'#cedde0');
-    rect(0,-length,1,length-6,'#f9f2d7');
-    if(general){
-      poly([[1,-length-5],[w-1,-length],[w-1,-9],[1,-6]],'#9cb8bc');
-      const shine=-(8+(t*21)%(length-8));
-      rect(-w+1,shine,w-1,2,'#fff6ca');
-    }
-    rect(-w-3,-7,w*2+6,3,trim);
+// Deep cloth, metal, raised plates, piping and the spell gem.
+const heavenUniforms={
+  sword:['#173c43','#22716b','#6fa490','#ffe4a1','#59ebd1'],
+  thunder:['#203453','#386398','#79a9c4','#d5e4de','#71eeff'],
+  flame:['#542239','#a83e2e','#db7438','#ffcc77','#ffe753'],
+  ice:['#204058','#388caa','#89d3e1','#ecffff','#bafcff'],
+  wood:['#273d37','#447252','#8caa56','#e4c684','#b8f58b'],
+  retinue:['#312d4c','#605887','#908abc','#e0c799','#87edcf'],
+  foot:['#243342','#456273','#759098','#ecc589','#f2b674'],
+  keeper:['#49313b','#805043','#c08351','#f1c078','#e2814b'],
+  general:['#452737','#8f3239','#c97342','#f9cb70','#fff5af']
+};
+const guardInk='#1b2333';
+function guardHelm(kind){
+  const [cloth,metal,raised,trim,gem]=heavenUniforms[kind],ink=guardInk;
+  // Helmet skirts, cheek guards and a sunlit, three-quarter face.
+  poly([[-11,-41],[-9,-49],[0,-53],[10,-48],[11,-37],[9,-29],[-11,-29]],ink);
+  poly([[-7,-42],[7,-44],[10,-40],[9,-34],[5,-30],[-3,-31],[-6,-35]],'#b46a4b');
+  poly([[-4,-41],[8,-42],[9,-36],[6,-32],[2,-31],[-3,-35]],'#efb47d');
+  poly([[4,-40],[7,-40],[9,-36],[6,-35]],'#ffdda2');
+  for(const x of [0,7]){
+    rect(x-2,-39,4,1.5,'#ffedc7');rect(x,-39,1.5,2,ink);
+    sevenAt(x,-39,1,x===0?1:-1);
+    poly([[-4,-3],[0,-2],[2,0],[-2,-1]],ink);
     ctx.restore();
   }
-  rect(-3,-3,6,5,'#cfaa83');
+  rect(2,-34,4,1,'#863f34');
+  if(kind==='keeper'||kind==='general'){
+    poly([[-5,-37],[0,-34],[4,-35],[9,-34],[5,-33],[3,-28],[-2,-30]],'#432e32');
+  }else{
+    poly([[-6,-37],[2,-34],[9,-36],[8,-31],[3,-29],[-4,-32]],cloth);
+    poly([[-4,-36],[3,-34],[8,-35],[4,-32]],metal);
+  }
+  if(kind==='keeper'){
+    poly([[-14,-42],[-8,-46],[-7,-53],[6,-53],[9,-46],[14,-43],[12,-41]],cloth);
+    rect(-8,-47,17,3,metal);rect(-10,-44,21,1,trim);
+    rect(-2,-51,5,5,raised);rect(0,-50,2,2,trim);
+    return;
+  }
+  poly([[-12,-42],[-9,-49],[-2,-54],[6,-52],[11,-46],[12,-41],[3,-43],[-6,-41]],ink);
+  poly([[-10,-43],[-8,-48],[-2,-52],[6,-50],[10,-44],[4,-45]],metal);
+  poly([[-7,-46],[-2,-51],[5,-50],[8,-46],[3,-47]],raised);
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    if(kind==='thunder'||kind==='general'){
+      // Stacked thunder wings with a cut-out lightning silhouette.
+      poly([[5,-46],[21,-57],[17,-49],[20,-50],[14,-43],[17,-43],[9,-38]],ink);
+      poly([[7,-45],[19,-54],[14,-47],[17,-48],[10,-41]],trim);
+      poly([[9,-43],[14,-45],[12,-42],[15,-42],[9,-39]],raised);
+      poly([[10,-46],[18,-52],[13,-46]],gem);
+    }else if(kind==='wood'){
+      poly([[6,-43],[10,-58],[13,-55],[12,-52],[20,-56],[16,-48],[13,-48],[10,-41]],'#674635');
+      poly([[8,-43],[11,-56],[11,-50],[18,-54],[13,-48]],trim);
+      poly([[10,-42],[15,-47],[21,-46],[16,-42]],raised);
+      poly([[8,-43],[13,-49],[16,-49],[14,-45]],gem);
+    }else if(kind==='ice'){
+      poly([[6,-44],[9,-57],[11,-51],[18,-55],[14,-43],[9,-40]],metal);
+      poly([[8,-45],[9,-54],[11,-48],[17,-53],[12,-45]],trim);
+      poly([[9,-43],[16,-52],[14,-45]],gem);
+    }else{
+      poly([[6,-46],[14,-51],[13,-44],[10,-40]],ink);
+      poly([[8,-46],[13,-49],[10,-43]],trim);
+    }
+    ctx.restore();
+  }
+  if(kind==='flame'||kind==='general'||kind==='retinue'||kind==='foot'){
+    const plume=kind==='retinue'?'#9887d2':'#e35435';
+    poly([[-4,-50],[-9,-55],[-16,-53],[-13,-58],[-7,-61],[1,-59],[5,-52]],ink);
+    poly([[-2,-51],[-7,-56],[-14,-55],[-7,-60],[1,-58],[3,-52]],plume);
+    poly([[-9,-58],[-5,-60],[1,-58],[2,-55]],trim);
+    if(kind==='flame')poly([[-6,-47],[-9,-54],[-4,-52],[-2,-61],[3,-53],[7,-56],[6,-48]],'#ffa337');
+  }
+  if(kind==='sword'){
+    poly([[-8,-46],[-5,-53],[1,-60],[8,-53],[10,-46]],ink);
+    poly([[-7,-46],[-3,-53],[1,-57],[7,-51],[9,-46]],raised);
+    poly([[-2,-50],[1,-57],[4,-50],[1,-46]],trim);
+    rect(-7,-47,15,1,trim);
+  }
+  if(kind==='ice'){
+    poly([[-5,-48],[1,-62],[6,-48],[1,-44]],trim);
+    poly([[1,-59],[5,-49],[1,-46]],raised);
+  }
+  poly([[-12,-42],[-1,-47],[11,-45],[13,-41],[4,-43],[-5,-41]],trim);
+  poly([[-4,-45],[1,-53],[6,-45],[2,-40]],ink);
+  poly([[-3,-45],[1,-51],[5,-45],[2,-41]],trim);
+  poly([[-1,-45],[1,-49],[4,-45],[2,-42]],gem);
+  poly([[-10,-43],[-5,-41],[-4,-35],[-7,-29],[-11,-33]],metal);
+  poly([[-9,-41],[-6,-40],[-6,-36],[-8,-33]],trim);
+  rect(-9,-38,2,2,gem);
+}
+function guardCuirass(kind){
+  const [cloth,metal,raised,trim,gem]=heavenUniforms[kind],ink=guardInk;
+  poly([[-14,-8],[-11,-29],[-6,-34],[8,-33],[13,-28],[11,-17],[16,-7],[5,-4],[-4,-6]],ink);
+  poly([[-12,-9],[-10,-28],[1,-32],[11,-27],[9,-17],[14,-8],[6,-6],[-3,-8]],cloth);
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    for(const y of [-17,-13,-9]){
+      poly([[2,y],[10,y-2],[13,y+1],[4,y+3]],metal);
+      poly([[3,y],[9,y-1],[11,y],[5,y+1]],raised);
+      rect(8,y,1,1,trim);
+    }
+    poly([[0,-27],[10,-31],[11,-24],[1,-19]],metal);
+    poly([[1,-26],[10,-30],[9,-27],[2,-23]],raised);
+    poly([[0,-27],[10,-32],[9,-30],[1,-24]],trim);
+    poly([[6,-29],[13,-34],[20,-29],[17,-24],[11,-22],[8,-25]],ink);
+    poly([[8,-29],[13,-33],[19,-29],[15,-25],[11,-24]],raised);
+    poly([[8,-28],[13,-30],[18,-29],[14,-24],[10,-25]],metal);
+    poly([[9,-29],[13,-33],[19,-29],[13,-31]],trim);
+    rect(12,-28,3,2,gem);
+    ctx.restore();
+  }
+  rect(-10,-20,21,3,ink);rect(-9,-20,18,1,trim);
+  poly([[-3,-20],[1,-23],[5,-20],[2,-16]],trim);
+  rect(0,-21,3,3,metal);
+  poly([[-4,-27],[0,-31],[5,-28],[1,-23]],cloth);
+  poly([[-2,-27],[0,-30],[3,-28],[1,-25]],gem);
+  if(kind==='keeper'){
+    poly([[-8,-30],[0,-27],[9,-31],[7,-28],[0,-23]],trim);
+    rect(-3,-15,7,9,metal);rect(-3,-8,7,1,trim);
+  }
+  // Silhouettes and badges remain identifiable even in a dense formation.
+  for(const d of [-1,1]){
+    sevenAt(0,0,1,d);
+    if(kind==='ice'){
+      poly([[7,-29],[17,-36],[16,-31],[21,-30],[14,-23],[10,-24]],cloth);
+      poly([[9,-29],[16,-35],[14,-30],[19,-30],[13,-25]],trim);
+      poly([[10,-29],[16,-30],[14,-27]],raised);
+      poly([[2,-18],[9,-17],[7,-8],[4,-4]],metal);
+      poly([[3,-17],[7,-15],[4,-5]],gem);
+    }else if(kind==='wood'){
+      poly([[7,-28],[16,-33],[22,-28],[14,-26],[16,-22],[10,-24]],cloth);
+      poly([[9,-28],[16,-32],[20,-28],[13,-28],[14,-24]],raised);
+      poly([[10,-28],[15,-31],[13,-28]],trim);
+      poly([[5,-18],[11,-17],[16,-6],[7,-9]],cloth);
+      poly([[7,-17],[11,-16],[14,-8],[9,-12]],raised);
+      poly([[9,-16],[14,-8],[11,-11]],gem);
+    }else if(kind==='thunder'){
+      poly([[9,-25],[20,-28],[16,-23],[13,-24],[9,-22]],trim);
+      poly([[2,-16],[7,-17],[4,-13],[7,-13],[2,-7],[4,-12],[1,-12]],gem);
+    }else if(kind==='flame'||kind==='general'){
+      poly([[7,-28],[10,-34],[13,-31],[19,-34],[16,-29],[19,-28],[13,-25]],cloth);
+      poly([[8,-29],[11,-32],[13,-29],[17,-32],[14,-28],[17,-28],[13,-26]],trim);
+      poly([[2,-6],[3,-15],[6,-11],[8,-16],[11,-9],[8,-6]],raised);
+      poly([[4,-7],[5,-11],[7,-9],[8,-13],[9,-8]],trim);
+    }else if(kind==='retinue'||kind==='sword'){
+      poly([[2,-18],[8,-18],[11,-6],[4,-3]],cloth);
+      poly([[4,-17],[7,-17],[9,-7],[5,-5]],metal);
+      rect(5,-13,2,5,trim);
+      poly([[9,-26],[17,-26],[16,-20],[12,-22]],cloth);
+      rect(12,-25,4,1,trim);
+    }
+    ctx.restore();
+  }
+  if(kind==='general'){
+    poly([[-9,-29],[0,-34],[9,-28],[1,-20]],ink);
+    poly([[-7,-28],[0,-32],[7,-28],[1,-22]],trim);
+    poly([[-3,-27],[1,-30],[4,-27],[1,-24]],metal);
+    rect(0,-28,2,2,gem);
+  }
+  guardHelm(kind);
+}
+
+function guardSword(kind){
+  const [,metal,raised,trim,gem]=heavenUniforms[kind];
+  const general=kind==='general', w=general?6:kind==='flame'?4:3;
+  const length=general?42:kind==='sword'?34:kind==='wood'?26:29;
+  const steel=kind==='ice'?'#a3edff':kind==='flame'?'#e7a45b':'#9cbac7';
+  poly([[-w,-6],[-w,-length],[0,-length-8],[w,-length],[w,-6]],guardInk);
+  poly([[-w+1,-7],[-w+1,-length],[0,-length-6],[w-1,-length],[w-1,-7]],steel);
+  poly([[-w+1,-7],[-w+1,-length],[0,-length-6],[0,-7]],'#eef2df');
+  poly([[0,-length],[1,-length+1],[1,-9],[0,-7]],raised);
+  for(let i=0;i<3;i++)rect(-1,-13-i*3,2,1,metal);
+  poly([[-w-4,-10],[-2,-8],[0,-10],[2,-8],[w+4,-10],[w+2,-5],[0,-4],[-w-2,-5]],guardInk);
+  poly([[-w-3,-9],[0,-7],[w+3,-9],[w+1,-6],[0,-5],[-w-1,-6]],trim);
+  rect(-1,-8,2,3,gem);
+}
+function drawHeavenOfficer(x,y,kind,face,attacking,bladeScale=1,swordAngle=attacking?-.8:.21,gait){
+  const [cloth,metal,raised,trim,gem]=heavenUniforms[kind];
+  const ink=guardInk,general=kind==='general',keeper=kind==='keeper';
+  const pace=attacking?0:(gait?.walkAmount??0);
+  const phase=gait?.walkPhase??0,step=Math.sin(phase)*pace;
+  const spell=gait?.frost||gait?.castAt;
+  let wind=0,cut=0;
+  if(!general&&gait?.strikeAt&&gait.windup>0){
+    const u=1-(gait.strikeAt-t)/gait.windup;
+    wind=heavenEase(u/.66);cut=heavenEase((u-.66)/.34);
+  }else if(!general&&!spell&&gait?.lastBlow!==undefined){
+    wind=cut=1-heavenEase((t-gait.lastBlow)/.28);
+  }
+  if(wind||cut)swordAngle=.21-1.11*wind+2.35*cut;
+  sevenAt(x,y,1,face);
+  const flutter=Math.sin(t*5+x*.03)*2-step*3;
+  const hem=general?-34:-24;
+  poly([[-8,-32],[-20,-29],[hem+flutter,-7],[hem+10,-11],[-16,-5],[-7,-20]],cloth);
+  poly([[-11,-30],[-18,-27],[hem+flutter+2,-11],[-17,-17]],metal);
+  poly([[-10,-29],[-14,-22],[hem+flutter,-20],[hem+2,-23],[hem-4,-26],[-18,-25]],general?'#d8462e':raised);
+  for(const d of [-1,1]){
+    const toe=d*(6+step*7),foot=-Math.max(0,d*Math.cos(phase))*6*pace;
+    poly([[d*6-4,-16],[d*6+4,-16],[toe+3,foot-5],[toe+6,foot],[toe-4,foot]],ink);
+    rect(toe-3,foot-9,6,5,metal);rect(toe-2,foot-8,4,1,trim);
+    rect(toe-3,foot-2,8,1,raised);
+  }
+  ctx.translate(0,-Math.abs(step)*1.7);
+  ctx.rotate(-wind*.10+cut*.22);
+  const aim=spell?1:0;
+  const backX=-14-step*4-aim*7, backY=-18-aim*15;
+  drawBracedArm(-9,-27,-15,-22,backX,backY,ink,metal,trim);
+  rect(backX-2,backY-1,5,4,'#e4a875');
+  artLayer('guard-'+kind,()=>guardCuirass(kind),56,68,28,65);
+  const handX=general?11+Math.sin(swordAngle)*8:15+3*wind+3*cut;
+  const handY=general?-20-(1-Math.cos(swordAngle))*8:-20-21*wind+22*cut-aim*10;
+  drawBracedArm(11,-26,13+handX*.28,handY+2,handX,handY,ink,metal,trim);
+  if(spell){
+    if(kind==='flame')drawHeavenFire(backX,backY,7+Math.sin(t*25),0);
+    const pulse=4+Math.sin(t*15);
+    glow(backX,backY,pulse*3,gem+'a0');
+    sevenDisc(backX,backY,3,gem);
+    for(let i=0;i<4;i++)rect(backX+Math.cos(i*1.57+t*4)*8,backY+Math.sin(i*1.57+t*4)*8,2,2,trim);
+  }
+  ctx.translate(handX,handY);
+  ctx.rotate(spell ? .57 : swordAngle+step*.14);
+  if(keeper){
+    rect(-2,-28,4,36,ink);rect(-1,-28,2,35,'#be8451');
+    for(const yy of [-28,-23,-8,5])rect(-2,yy,4,2,trim);
+  }else if(bladeScale>0){
+    rect(-1.5,-6,3,13,cloth);rect(-2,5,4,2,trim);
+    ctx.save();ctx.scale(bladeScale,bladeScale);
+    artLayer('blade-'+kind,()=>guardSword(kind),24,56,12,53);
+    if(general)rect(-5,-(8+(t*21)%34),5,2,'#fff6ca');
+    ctx.restore();
+  }
+  rect(-3,-3,6,6,ink);rect(-2,-2,5,4,'#eeb181');rect(-1,-2,3,1,'#fff1b5');
   ctx.restore();
 }
+function guardHealth(guard,x){
+  const y=guard.y-72;
+  rect(x-15,y,30,3,guardInk);
+  rect(x-15,y,30*guard.hp/guard.maxHp,3,heavenUniforms[guard.kind][3]);
+  if(guard.strikeAt){
+    poly([[x,y-19],[x+8,y-10],[x,y-2],[x-8,y-10]],'#863625');
+    rect(x-1,y-15,2,6,'#ffeda0');rect(x-1,y-8,2,2,'#fff0bb');
+  }
+}
+
 function drawBossAura(x,y,r,color,age){
   if(x+r<0||x-r>W)return;
   glow(x,y,r,color);
@@ -5514,12 +5655,8 @@ function drawHeavenGuard(guard,c){
     }
     return;
   }
-  if(guard.castAt)drawHeavenFire(x+guard.dir*14,guard.y-34,8+Math.sin(t*25)*2,guard.dir<0?Math.PI:0);
   drawHeavenOfficer(x,guard.y,guard.kind,guard.dir,!!(guard.strikeAt||guard.castAt||guard.frost),1,guard.frost?-.58:undefined,guard);
-  const barY=guard.y-54;
-  rect(x-15,barY,30,3,'#494a4d');
-  rect(x-15,barY,30*guard.hp/guard.maxHp,3,guard.kind==='thunder'?'#a4cde3':'#ed966d');
-  if(guard.strikeAt)drawBodhiLabel('！',x,barY-7);
+  guardHealth(guard,x);
 }
 function drawTossedHeavenSword(move,c,age){
   const flight=Math.max(0,Math.min(1,(age-HEAVEN_SLAM_RISE)/HEAVEN_SLAM_HOLD));
@@ -6254,7 +6391,7 @@ function drawGiantArena(c){
     ctx.restore();
   }
   for(const guard of giantGuards){
-    if(guard.hp>0)drawFifthGuard(guard,c,guard.kind==='thunder'?'#b9def7':'#f4b97d');
+    if(guard.hp>0)drawFifthGuard(guard,c);
   }
   drawHeavenGuardSpells(c);
 }
@@ -8231,10 +8368,9 @@ function officerHelm(crest,base,metal,gem,sway){
   ctx.restore();
 }
 function drawStarOfficerBody(boss,step,sway){
-  const foot=boss.kind==='army-foot', n=boss.index, q=Math.floor(n/7), rank=n%7;
-  const star=boss.group===1&&!foot;
-  const [crest,base,metal,gem]=foot?['peak','#283847','#627782','#c1c5b6']:
-    star?[mansionCrests[n],...quadrantDress[q]]:luminaryDress[n];
+  const n=boss.index, q=Math.floor(n/7), rank=n%7;
+  const star=boss.group===1;
+  const [crest,base,metal,gem]=star?[mansionCrests[n],...quadrantDress[q]]:luminaryDress[n];
   const ink='#172034',gold='#f1be66',edge='#fff1bc';
   const accent=star?['#72c984','#f7c46b','#b98963','#ff803e','#d8ebff','#fb5742','#72bff1'][rank]:gem;
   const hem=star?[6,12,7,3,9,14,5][rank]:[6,2,12,4,9,7,14,3,6][n]??11;
@@ -8242,7 +8378,7 @@ function drawStarOfficerBody(boss,step,sway){
   poly([[-4,-38],[-20,-33],[tail,-17],[tail-5,-hem],[tail+10,-hem-2],[-12,-3],[6,-33]],base);
   poly([[-11,-35],[tail+2,-18],[tail-1,-hem-4],[-18,-19]],metal);
   poly([[-10,-38],[tail,-30],[tail-9,-21+sway],[tail-3,-22+sway],[-18,-30]],accent);
-  if(!foot&&!star){
+  if(!star){
     if(n===0||n===7||n===1){
       sevenDisc(-3,-46,19,gem);sevenDisc(-3,-46,17,n===0?'#da6429':base);
       if(n===1)sevenDisc(-8,-50,14,metal);
@@ -8521,7 +8657,16 @@ function drawArmyFighter(boss,c){
   const step=move?0:Math.sin(boss.walkPhase)*5;
   const sway=Math.sin(t*5+boss.variant)*2;
   if(king&&boss.index===2)drawDragonKingWings(wind*(1-release),t*5);
-  if(king)drawHeavenKingBody(boss,step,sway);
+  if(boss.kind==='army-foot'){
+    sevenAt(0,0,1.06);
+    for(const d of [-1,1]){
+      const x=d*(6+step),y=-Math.max(0,d*step);
+      poly([[d*6-4,-16],[d*6+4,-16],[x+4,y-3],[x+6,y],[x-4,y]],guardInk);
+      rect(x-3,y-7,6,4,tone);rect(x-3,y-2,8,1,gold);
+    }
+    artLayer('guard-foot',()=>guardCuirass('foot'),56,68,28,65);
+    ctx.restore();
+  }else if(king)drawHeavenKingBody(boss,step,sway);
   else drawStarOfficerBody(boss,step,sway);
   let handX=19, handY=-24-wind*8+recover*8;
   let angle=boss.weapon==='弓'?0:move?(move.basic?.35-1.15*heavenEase(age/.6)+2.1*heavenEase((age-.6)/.4)-.95*release:-.55-age*.65+recover*1.6):.35;
@@ -9677,10 +9822,8 @@ function drawBanquetCombat(c){
   for(const guard of banquetGuards){
     if(guard.hp<=0)continue;
     const x=guard.x-c;
-    const color={ice:'#baeaff',thunder:'#d6d9ff',flame:'#ffb079'}[guard.kind];
-    const frost=guard.frost;
-    if(frost||guard.castAt)glow(x,guard.y-32,38,guard.kind==='ice'?'#96ddff99':'#ffc27677');
-    drawFifthGuard(guard,c,color);
+    if(guard.frost||guard.castAt)glow(x,guard.y-32,38,heavenUniforms[guard.kind][4]+'77');
+    drawFifthGuard(guard,c);
   }
 }
 function drawStunnedWukong(c,until=erlangStunUntil){
@@ -9857,24 +10000,10 @@ function drawElixirRoom(c){
 }
 function drawOrchardTree(x,y,hasFruit,index){
   contactShadow(x,y,97,true);
-  poly([[x-22,y],[x-11,y-21],[x-7,y-88],[x-29,y-119],[x-18,y-123],[x+5,y-96],
-    [x+20,y-129],[x+31,y-126],[x+12,y-76],[x+13,y-19],[x+27,y]],'#604c50');
-  poly([[x-13,y],[x-4,y-25],[x+1,y-87],[x+13,y-105],[x+5,y-70],[x+8,y-16],[x+17,y]],'#a07766');
-  for(const [dx,dy,w] of [[-64,-126,68],[-37,-158,81],[12,-145,65],[47,-116,53],[-47,-104,52]]){
-    const wave=t*1.3+index*3+dx*.017;
-    const xx=x+dx+Math.sin(wave)*2.7,yy=y+dy+Math.cos(wave)*1.3;
-    poly([[xx-w/2,yy],[xx-w*.35,yy-21],[xx-w*.15,yy-29],[xx+w*.22,yy-29],
-      [xx+w*.42,yy-18],[xx+w/2,yy+4],[xx+w*.22,yy+13],[xx-w*.26,yy+10]],'#936c86');
-    rect(xx-w*.32,yy-22,w*.66,15,'#c995a8');
-    rect(xx-w*.24,yy-25,w*.41,4,'#e1aeae');
-    for(let j=0;j<19;j++){
-      const bx=xx-w*.36+(j*27%49)/49*w*.72,by=yy-23+j*19%31;
-      const sun=by<yy-8;
-      rect(bx-4,by,10,5,sun?'#e3a5ad':'#b97d94');
-      rect(bx-1,by-2,5,7,sun?'#f8c3bc':'#ce899b');
-      if(j%2===0)rect(bx,by,3,2,sun?'#fff1c9':'#fbcc9c');
-      if(j%4===1)poly([[bx,by+4],[bx+5,by+2],[bx+11,by+3],[bx+6,by+6]],'#698066');
-    }
+  tree(x,y,1,true,false);
+  if(hasFruit){
+    poly([[x-27,y-122],[x-20,y-115],[x-21,y-107],[x-24,y-115]],'#664438');
+    poly([[x+37,y-108],[x+43,y-103],[x+41,y-94]],'#664438');
   }
   for(let j=0;j<8;j++){
     const px=x-53+(j*29)%104+Math.sin(t+j)*10;
@@ -10453,14 +10582,13 @@ function updateFifthGuards(dt,route,guards){
     guard.walkPhase=(guard.walkPhase??0)+distance*.18;
   }
 }
-function drawFifthGuard(guard,c,color='#eadcb8'){
+function drawFifthGuard(guard,c){
   drawGuardSpellWarning(guard,c);
   const x=guard.x-c,y=guard.y;
   contactShadow(x,y,36);
-  drawHeavenOfficer(x,y,guard.kind,guard.dir,!!guard.strikeAt||!!guard.frost,1,
-    guard.frost?-.58:guard.strikeAt?-.8:.21,guard);
-  rect(x-15,y-63,30,3,'#293747');
-  rect(x-15,y-63,30*guard.hp/guard.maxHp,3,color);
+  drawHeavenOfficer(x,y,guard.kind,guard.dir,!!(guard.strikeAt||guard.frost||guard.castAt),1,
+    guard.frost?-.58:undefined,guard);
+  guardHealth(guard,x);
 }
 function summonErlangRetinue(){
   const center=Math.max(160,Math.min(1270,erlangBoss.x));
@@ -11382,18 +11510,24 @@ function drawStoryMonkey(x,y,face=1,s=1,angle=0,staff=false,walk=false,air=0){
   if(angle)ctx.restore();
 }
 function drawCourtPortrait(x,y,s,face,role,tilt=0){
+  if(role==='general'){
+    sevenAt(x,y,s*1.42,face,tilt);
+    drawHeavenOfficer(0,0,'general',1,false,0);
+    ctx.restore();
+    return;
+  }
   const ink='#292333',gold='#f7c574',skin='#efb582';
   const robes={
     huian:['#3f3749','#914634','#dda64c'],taibai:['#356076','#8ebdbe','#fff4cf'],lao:['#304563','#67969c','#ecf0d6'],child:['#65403e','#cd6340','#ffd682'],
     keeper:['#29364c','#537288','#adcebd'],envoy:['#30455c','#457d88','#b7dbbc'],
-    general:['#4a283f','#a13c45','#eb945b'],ananda:['#793541','#c7613e','#ffbf61'],
+    ananda:['#793541','#c7613e','#ffbf61'],
     kasyapa:['#422c3e','#90504b','#e39451'],queen:['#6f3151','#be4e61','#ffe0ac'],
     elder:['#634359','#a65c55','#f1b783'],earth:['#463342','#795445','#ca9156']
   };
   const [shade,mid,light]=robes[role];
   const old=['taibai','lao','keeper','elder','earth'].includes(role);
   const monk=role==='ananda'||role==='kasyapa'||role==='huian';
-  const cap=role==='envoy'||role==='general';
+  const cap=role==='envoy';
   const child=role==='child';
   sevenAt(x,y,s,face,tilt);
   rect(-14,-4,12,5,ink);rect(6,-4,13,5,ink);
@@ -11929,7 +12063,7 @@ function sevenGenerals(cx,y){
       const yy=y-rank*54+Math.sin(t*1.7+j+rank)*5;
       sevenCloud(x,yy,.3,'#bfd6de','#fff6d5');
       sevenAt(x,yy,1-rank*.1,-d);
-      drawHeavenOfficer(0,0,['thunder','keeper','ice'][rank],1,true,.86,.2+Math.sin(t*2+j)*.34);
+      drawHeavenOfficer(0,0,['thunder','flame','ice'][rank],1,true,.86,.2+Math.sin(t*2+j)*.34);
       ctx.restore();
     }
   }
@@ -12001,7 +12135,7 @@ function drawSeventhBattle(){
         poly([[x-2,y],[x-16,y-30],[x-6,y-26],[x+3,y-87],[x+2,y-20],[x-9,y-25]],'#d0f6ffb9');
         drawBossImpactRing(x,430,enemy.entryAt,42,'#adf5ff');
       }
-      drawFifthGuard(enemy,cam,enemy.reinforcement?'#92e6ff':'#eadcb8');
+      drawFifthGuard(enemy,cam);
     }
   }
   drawHeavenGuardSpells(cam);
@@ -12255,18 +12389,7 @@ function sevenFlight(){
   drawCloudBank(seventhX,531,true);
 }
 function sevenPine(x,y,s){
-  sevenAt(x,y,s);
-  poly([[-6,0],[1,-29],[-5,-56],[1,-86],[5,-57],[9,-26],[4,0]],'#3d3630');
-  for(let i=0;i<5;i++){
-    const xx=(i%2?1:-1)*(23-i*4)+Math.sin(t*1.6+x)*1.6,yy=-34-i*13;
-    poly([[2,yy+19],[xx-6,yy],[xx+3,yy],[5,yy+11]],'#423830');
-    for(let j=-1;j<=1;j++){
-      sevenOval(xx+j*10,yy+Math.abs(j)*4,15,7,'#193f39');
-      sevenOval(xx+j*10,yy-4+Math.abs(j)*4,14,5,'#427349');
-      rect(xx+j*10-7,yy-9+Math.abs(j)*4,11,2,'#98af5d');
-    }
-  }
-  ctx.restore();
+  tree(x,y,s*.5,false,false);
 }
 function drawValleyBackdrop(dusk,c){
   drawLayeredSky(dusk?['#656481','#fa9865','#ffc885']:['#469dac','#c6e4cd','#ffdfa1'],c);
@@ -12302,9 +12425,10 @@ function sevenPeaks(shift){
     }
     for(let k=0;k<18;k++){
       const xx=(k*37)%99-50, yy=-h+Math.abs(xx)*.64+(k%4===0?76:k%4===1?112:0);
-      sevenOval(xx,yy,21,11,k%2?'#3e7547':'#355e37');
-      sevenOval(xx,yy-6,17,7,k%3?'#82a343':'#5d8d45');
-      rect(xx-8,yy-13,14,3,'#c5c65c');
+      sevenAt(xx,yy,.42,k%2?1:-1);
+      const type=k%5;
+      artLayer('needles'+type,()=>leafCrown(type,false),124,68,62,43);
+      ctx.restore();
     }
     sevenPine(31,-h+16,.5);
     ctx.restore();
@@ -12386,7 +12510,7 @@ function sevenMountain(){
       drawCourtPortrait(322,488,1.21,1,'earth');
       for(let i=0;i<5;i++){
         sevenAt(i<2?167+i*63:538+i*58,472-i%2*11,1.36,i<2?1:-1);
-        drawHeavenOfficer(0,0,['wood','ice','flame','thunder','keeper'][i],1,false);ctx.restore();
+        drawHeavenOfficer(0,0,['wood','ice','flame','thunder','retinue'][i],1,false);ctx.restore();
       }
     }
     const leaf=((t-seventhShotAt)*.26)%1;
